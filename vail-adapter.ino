@@ -162,6 +162,7 @@ void setup() {
 
 #ifdef HAS_DAC_SIDETONE
   dacSidetoneBegin();
+  loadDacSettingsFromEEPROM(adapter);
 #endif
 
   // Initialize audio module

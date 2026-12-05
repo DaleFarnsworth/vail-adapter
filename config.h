@@ -169,7 +169,9 @@
   #define DAC_RESET_PIN      7
   #define DAC_I2S_DATA_PIN   9
   #define DAC_I2S_BCLK_PIN   10   // WSEL is always the next pin, GP11
-  #define DAC_SIDETONE_AMPLITUDE 8192   // sine peak, out of 32767 (-12 dBFS)
+  // Sidetone volume until CC64 sets one, in CC64 units: 127 is 0 dBFS, each
+  // step below is -0.5 dB
+  #define DEFAULT_SIDETONE_VOLUME 103   // -12 dBFS
   #define DAC_HP_ANALOG_ATTEN    12     // headphone attenuation, 0 = 0 dB
 
   // USB sound card: radio audio from the computer (48 kHz stereo) plays

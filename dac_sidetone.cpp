@@ -36,6 +36,10 @@ static volatile bool running = false;    // I2S started, core 1 may write
 static volatile bool outFade = false;    // fade the whole output for a flash write
 static volatile uint32_t silentFrames = 0;   // silent frames written in a row
 
+static volatile uint32_t ampMax = 0;     // envelope peak, Q16; set by the volume
+static volatile uint32_t ampStep = 0;    // envelope step per sample, Q16
+static uint8_t sidetoneVolume = 0;
+
 static bool dacReady = false;
 static bool shutDown = false;            // held in reset for a restart
 // Set from the USB task when the serial port is opened at 1200 baud
@@ -194,6 +198,7 @@ static bool dacConfigure(bool report) {
 }
 
 bool dacSidetoneBegin() {
+  if (!sidetoneVolume) dacSidetoneSetVolume(DEFAULT_SIDETONE_VOLUME);
   // Run the system clock at 153.6 MHz, so the I2S clock divider is exactly
   // 50 and the output is exactly 48 kHz. At the default clock the divider
   // is fractional, which jitters BCLK, and the DAC's PLL runs from BCLK.
@@ -260,6 +265,22 @@ void dacSidetoneTask(unsigned long now) {
     Serial.print(dacTries);
     Serial.println(" tries");
   }
+}
+
+void dacSidetoneSetVolume(uint8_t volume) {
+  if (volume > 127) volume = 127;
+  sidetoneVolume = volume;
+  uint32_t peak = 0;
+  if (volume) {
+    peak = (uint32_t)lrintf(32767.0f * powf(10.0f, -0.5f * (127 - volume) / 20.0f));
+  }
+  uint32_t step = (peak << 16) / RAMP_SAMPLES;
+  ampStep = step ? step : 1;
+  ampMax = peak << 16;
+}
+
+uint8_t dacSidetoneGetVolume() {
+  return sidetoneVolume;
 }
 
 void dacSidetoneTone(unsigned int frequency) {
@@ -331,8 +352,6 @@ void dacSidetoneRelease() {
 #define SINE_LEN  (1u << SINE_BITS)
 static int16_t sineTable[SINE_LEN + 1];      // +1 for interpolation
 
-#define AMP_MAX   ((uint32_t)DAC_SIDETONE_AMPLITUDE << 16)
-#define AMP_STEP  (AMP_MAX / RAMP_SAMPLES)
 #define FADE_STEP (32768 / RAMP_SAMPLES)
 
 void setup1() {
@@ -353,11 +372,18 @@ void loop1() {
   }
 
   int16_t sample = 0;
+  uint32_t max = ampMax;
+  uint32_t step = ampStep;
   if (gate) {
     curInc = phaseInc;                       // follow pitch changes while keyed
-    amp = (amp + AMP_STEP > AMP_MAX) ? AMP_MAX : amp + AMP_STEP;
+    // A volume change while keyed glides to the new level
+    if (amp < max) {
+      amp = (max - amp > step) ? amp + step : max;
+    } else {
+      amp = (amp - max > step) ? amp - step : max;
+    }
   } else {
-    amp = (amp > AMP_STEP) ? amp - AMP_STEP : 0;
+    amp = (amp > step) ? amp - step : 0;
   }
   if (amp) {
     uint32_t idx = phase >> (32 - SINE_BITS);

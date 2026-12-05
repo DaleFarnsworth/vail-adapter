@@ -17,6 +17,11 @@ void loadSettingsFromEEPROM(VailAdapter& adapter);
 void loadRadioKeyerModeFromEEPROM(VailAdapter& adapter);
 void loadPaddleSwapModeFromEEPROM(VailAdapter& adapter);
 uint8_t loadToneFromEEPROM();
+#ifdef HAS_DAC_SIDETONE
+// Sidetone volume (CC64) and pitch (CC65), on DAC builds
+void saveDacSettingsToEEPROM(uint8_t sidetoneVolume, uint16_t txFreqHz);
+void loadDacSettingsFromEEPROM(VailAdapter& adapter);
+#endif
 
 // EEPROM operations for CW memory slots
 uint16_t getEEPROMAddressForSlot(uint8_t slotNumber);

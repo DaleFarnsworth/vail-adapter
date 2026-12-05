@@ -20,6 +20,11 @@ bool dacSidetoneBegin();
 // second, logging the first failure and then once a minute.
 void dacSidetoneTask(unsigned long now);
 
+// Sidetone volume in CC64 units: 127 is 0 dBFS, each step below is
+// -0.5 dB, 0 is off
+void dacSidetoneSetVolume(uint8_t volume);
+uint8_t dacSidetoneGetVolume();
+
 // Plays a tone at this frequency, or stops it with 0. Safe to call at any
 // time, including before dacSidetoneBegin().
 void dacSidetoneTone(unsigned int frequency);

@@ -1,6 +1,17 @@
 #include "settings_eeprom.h"
 #include "config.h"
 #include <Arduino.h>
+
+// DAC builds also keep the sidetone volume (CC64) and pitch (CC65), after
+// the CW memories: a marker byte, the volume, and the pitch in Hz
+#ifdef HAS_DAC_SIDETONE
+  #define EEPROM_DAC_SETTINGS_ADDR  (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES)
+  #define EEPROM_DAC_SETTINGS_SIZE  4
+  #define EEPROM_DAC_VALID_VALUE    0x44
+#else
+  #define EEPROM_DAC_SETTINGS_SIZE  0
+#endif
+
 #if defined(ARDUINO_ARCH_SAMD)
   // SAMD21 has no true EEPROM. FlashStorage_SAMD emulates it in flash and needs
   // an explicit EEPROM.commit() to flush writes.
@@ -19,7 +30,7 @@
   // library needs EEPROM.begin(size) before use (see initEEPROM()) and
   // EEPROM.commit() to write, and holds at most 4096 bytes.
   #include <EEPROM.h>
-  #define EEPROM_EMULATION_SIZE (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES)
+  #define EEPROM_EMULATION_SIZE (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES + EEPROM_DAC_SETTINGS_SIZE)
   static_assert(EEPROM_EMULATION_SIZE <= 4096,
                 "CW memory map does not fit in the RP2040/RP2350 EEPROM emulation");
   #define EEPROM_NEEDS_COMMIT 1
@@ -98,6 +109,30 @@ void saveRadioKeyerModeToEEPROM(bool radioKeyerMode) {
   eeprom_commit();
   Serial.print("Saved Radio Keyer Mode to EEPROM: "); Serial.println(radioKeyerMode ? "ON" : "OFF");
 }
+
+#ifdef HAS_DAC_SIDETONE
+void saveDacSettingsToEEPROM(uint8_t sidetoneVolume, uint16_t txFreqHz) {
+  EEPROM.write(EEPROM_DAC_SETTINGS_ADDR, EEPROM_DAC_VALID_VALUE);
+  EEPROM.write(EEPROM_DAC_SETTINGS_ADDR + 1, sidetoneVolume);
+  EEPROM.put(EEPROM_DAC_SETTINGS_ADDR + 2, txFreqHz);
+  eeprom_commit();
+  Serial.print(F("Saved to EEPROM - Sidetone volume: ")); Serial.print(sidetoneVolume);
+  Serial.print(F(", TX frequency: ")); Serial.println(txFreqHz);
+}
+
+void loadDacSettingsFromEEPROM(VailAdapter& adapter) {
+  if (EEPROM.read(EEPROM_DAC_SETTINGS_ADDR) != EEPROM_DAC_VALID_VALUE) return;
+  uint8_t volume = EEPROM.read(EEPROM_DAC_SETTINGS_ADDR + 1);
+  uint16_t freq;
+  EEPROM.get(EEPROM_DAC_SETTINGS_ADDR + 2, freq);
+  if (volume > 127) volume = DEFAULT_SIDETONE_VOLUME;
+  if (freq > 1270) freq = 0;
+  dacSidetoneSetVolume(volume);
+  adapter.setTxFreqHz(freq);
+  Serial.print(F("Loaded from EEPROM - Sidetone volume: ")); Serial.print(volume);
+  Serial.print(F(", TX frequency: ")); Serial.println(freq);
+}
+#endif
 
 void savePaddleSwapModeToEEPROM(uint8_t paddleSwapMode) {
   EEPROM.write(EEPROM_PADDLE_SWAP_MODE_ADDR, paddleSwapMode);

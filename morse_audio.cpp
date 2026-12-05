@@ -42,10 +42,9 @@ void playMorseDit() {
   return;  // no sound output on this board
 #endif
   if (!adapter) return;
-  uint8_t note = adapter->getTxNote();
   uint16_t ditDur = adapter->getDitDuration();
 
-  soundTone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(note));
+  soundTone(piezoPin, adapter->getTxFrequency());
   delay(ditDur);
   soundOff(piezoPin);
   delay(ditDur);  // Inter-element space = 1 dit
@@ -56,10 +55,9 @@ void playMorseDah() {
   return;  // no sound output on this board
 #endif
   if (!adapter) return;
-  uint8_t note = adapter->getTxNote();
   uint16_t ditDur = adapter->getDitDuration();
 
-  soundTone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(note));
+  soundTone(piezoPin, adapter->getTxFrequency());
   delay(ditDur * 3);
   soundOff(piezoPin);
   delay(ditDur);  // Inter-element space = 1 dit
