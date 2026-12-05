@@ -65,7 +65,8 @@ private:
 };
 extern Keyboard_ Keyboard;
 
-// Registers the MIDI and HID interfaces and re-enumerates. Call first thing in setup().
+// Registers the MIDI, HID and (with HAS_USB_AUDIO) audio interfaces and
+// re-enumerates. Call first thing in setup().
 void usbCompatBegin();
 
 #else

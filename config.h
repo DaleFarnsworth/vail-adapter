@@ -171,6 +171,24 @@
   #define DAC_I2S_BCLK_PIN   10   // WSEL is always the next pin, GP11
   #define DAC_SIDETONE_AMPLITUDE 8192   // sine peak, out of 32767 (-12 dBFS)
   #define DAC_HP_ANALOG_ATTEN    12     // headphone attenuation, 0 = 0 dB
+
+  // USB sound card: radio audio from the computer (48 kHz stereo) plays
+  // through the DAC's headphones, with the sidetone mixed on top. Needs
+  // the DAC.
+  #define HAS_USB_AUDIO
+  #if defined(HAS_USB_AUDIO) && !defined(HAS_DAC_SIDETONE)
+    #error "HAS_USB_AUDIO needs HAS_DAC_SIDETONE"
+  #endif
+  // Mute the computer's audio while the sidetone sounds, fading it out and
+  // back in over 5 ms. RX_MUTE_HANG_MS keeps it muted that much longer
+  // after each tone, so it doesn't come back between elements; 0 brings it
+  // back as soon as each tone has faded out.
+  #define RX_MUTE_DURING_SIDETONE 1
+  #define RX_MUTE_HANG_MS         0
+  // Scale the sidetone by the computer's volume for this device, as the
+  // computer's audio is, so the two keep the same balance. The computer's
+  // mute doesn't silence the sidetone.
+  #define SIDETONE_FOLLOWS_HOST_VOLUME 1
   // BUTTON_PIN intentionally not defined — no menu
   #define NO_CAPACITIVE_TOUCH
   // No plain LED: the status light is the WS2812 RGB LED on GP16, lit dim

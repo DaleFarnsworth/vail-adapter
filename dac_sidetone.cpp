@@ -10,6 +10,7 @@
 #include <hardware/dma.h>
 #include <hardware/pio.h>
 #include <Adafruit_TinyUSB.h>
+#include "usb_audio.h"
 
 #define DAC_I2C_ADDR       0x18
 #define DAC_SAMPLE_RATE    48000
@@ -23,6 +24,8 @@
 // frames have been written, only silence is left for the DMA to play.
 #define HOLD_SILENT_FRAMES 512
 #define HOLD_TIMEOUT_MS    100
+
+#define RX_MUTE_HANG_SAMPLES (DAC_SAMPLE_RATE / 1000 * RX_MUTE_HANG_MS)
 
 static I2S i2s(OUTPUT);
 
@@ -373,8 +376,42 @@ void loop1() {
   } else {
     outGain = (outGain < 32768 - FADE_STEP) ? outGain + FADE_STEP : 32768;
   }
+#ifdef HAS_USB_AUDIO
+  // Radio audio from the computer, with the sidetone on top
+  int16_t radioL, radioR;
+  usbAudioNextFrame(radioL, radioR);
+  int32_t st = sample;
+#if SIDETONE_FOLLOWS_HOST_VOLUME
+  st = (st * usbAudioVolumeQ15()) >> 15;
+#endif
+#if RX_MUTE_DURING_SIDETONE
+  // Fade the radio audio out while the sidetone sounds, and back in after
+  static int32_t rxGain = 32768;             // Q15
+  static uint32_t rxHang = 0;
+  if (gate || amp) {
+    rxHang = RX_MUTE_HANG_SAMPLES + 1;
+  } else if (rxHang) {
+    rxHang--;
+  }
+  if (rxHang) {
+    rxGain = (rxGain > FADE_STEP) ? rxGain - FADE_STEP : 0;
+  } else {
+    rxGain = (rxGain < 32768 - FADE_STEP) ? rxGain + FADE_STEP : 32768;
+  }
+  int32_t mixL = (((int32_t)radioL * rxGain) >> 15) + st;
+  int32_t mixR = (((int32_t)radioR * rxGain) >> 15) + st;
+#else
+  int32_t mixL = (int32_t)radioL + st;
+  int32_t mixR = (int32_t)radioR + st;
+#endif
+  mixL = mixL > 32767 ? 32767 : (mixL < -32768 ? -32768 : mixL);
+  mixR = mixR > 32767 ? 32767 : (mixR < -32768 ? -32768 : mixR);
+  int16_t l = (int16_t)((mixL * outGain) >> 15);
+  int16_t r = (int16_t)((mixR * outGain) >> 15);
+#else
   int16_t l = (int16_t)(((int32_t)sample * outGain) >> 15);
   int16_t r = l;
+#endif
   silentFrames = (l == 0 && r == 0) ? silentFrames + 1 : 0;
   i2s.write16(l, r);                         // blocks until there's room
 }

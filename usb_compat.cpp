@@ -6,6 +6,7 @@
 #if defined(ARDUINO_ARCH_RP2040)
 
 #include <Adafruit_TinyUSB.h>
+#include "usb_audio.h"
 
 static Adafruit_USBD_MIDI usbMidi;
 
@@ -20,7 +21,16 @@ static const uint8_t asciiToKeycode[128][2] = { HID_ASCII_TO_KEYCODE };
 MidiUSB_ MidiUSB;
 Keyboard_ Keyboard;
 
+#ifdef HAS_USB_AUDIO
+// The library's own configuration descriptor buffer is 256 bytes; serial,
+// MIDI, keyboard and the sound card together come to about 310
+static uint8_t configDescriptor[512];
+#endif
+
 void usbCompatBegin() {
+#ifdef HAS_USB_AUDIO
+  TinyUSBDevice.setConfigurationBuffer(configDescriptor, sizeof(configDescriptor));
+#endif
   // The core's own IDs for the board (Raspberry Pi's vendor ID), which the
   // online updater recognises. Without this the TinyUSB library uses
   // Adafruit's vendor ID, which the updater would take for a QT Py.
@@ -34,6 +44,10 @@ void usbCompatBegin() {
   usbHid.setPollInterval(2);
   usbHid.setReportDescriptor(hidReportDescriptor, sizeof(hidReportDescriptor));
   usbHid.begin();
+
+#ifdef HAS_USB_AUDIO
+  usbAudioBegin();
+#endif
 
   // The core enumerates before setup() runs, so re-enumerate to make the
   // host see the interfaces added above.

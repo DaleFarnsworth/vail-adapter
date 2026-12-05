@@ -3,7 +3,8 @@
 // Sidetone through an Adafruit TLV320DAC3100 I2S DAC (product 6309), for
 // RP2040/RP2350 builds that define HAS_DAC_SIDETONE. The second core
 // generates a sine wave and keeps the I2S stream fed, so tones keep
-// playing through the delay() calls in the sound code.
+// playing through the delay() calls in the sound code. With HAS_USB_AUDIO
+// it also mixes in radio audio from the USB sound card (usb_audio.h).
 
 #include <Arduino.h>
 #include "config.h"
