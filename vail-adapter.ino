@@ -319,6 +319,7 @@ void loop() {
 #ifdef HAS_DAC_SIDETONE
   hangStage(STAGE_DAC_TASK);
   dacSidetoneTask(currentTime);
+  dacSettingsTask(currentTime);
 #endif
 #ifdef HAS_SERIAL_UPDATE
   hangStage(STAGE_SERIAL_UPDATE);

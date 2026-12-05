@@ -10,6 +10,8 @@
 #include <hardware/sync.h>
 #include "dac_sidetone.h"
 
+void dacSettingsFlush();   // settings_eeprom.cpp
+
 // The UF2 family this build runs on
 #if defined(PICO_RP2040)
 #define OWN_FAMILY 0xe48bff56u
@@ -265,6 +267,7 @@ void serialUpdateTask() {
   case RESTARTING:
     if ((long)(millis() - deadline) >= 0) {
 #ifdef HAS_DAC_SIDETONE
+      dacSettingsFlush();      // a sidetone change from the last second
       dacSidetoneShutdown();   // so it doesn't play noise while the chip restarts
 #endif
       rp2040.idleOtherCore();
