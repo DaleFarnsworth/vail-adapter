@@ -16,6 +16,7 @@ extern void savePaddleSwapModeToEEPROM(uint8_t paddleSwapMode);
 #ifdef HAS_DAC_SIDETONE
 #include "dac_sidetone.h"
 extern void saveDacSettingsToEEPROM(uint8_t sidetoneVolume, uint16_t txFreqHz);
+extern void dacSettingsFlush();
 #endif
 
 VailAdapter::VailAdapter(unsigned int PiezoPin) {
@@ -974,6 +975,7 @@ delay(20);
 NVIC_SystemReset();
 #elif defined(ARDUINO_ARCH_RP2040)
 #ifdef HAS_DAC_SIDETONE
+dacSettingsFlush();     // a sidetone change from the last second
 dacSidetoneShutdown();  // so it doesn't play noise while the chip restarts
 #endif
 rp2040.reboot();

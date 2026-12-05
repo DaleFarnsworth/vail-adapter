@@ -111,13 +111,37 @@ void saveRadioKeyerModeToEEPROM(bool radioKeyerMode) {
 }
 
 #ifdef HAS_DAC_SIDETONE
+// How long the settings must go without changing before they're written
+#define DAC_SETTINGS_SAVE_DELAY_MS 1000
+
+static bool dacSettingsPending = false;
+static unsigned long dacSettingsChangedAt;
+
+// Changes the settings in the EEPROM buffer only. Any other save writes
+// them to flash too, which does no harm.
 void saveDacSettingsToEEPROM(uint8_t sidetoneVolume, uint16_t txFreqHz) {
   EEPROM.write(EEPROM_DAC_SETTINGS_ADDR, EEPROM_DAC_VALID_VALUE);
   EEPROM.write(EEPROM_DAC_SETTINGS_ADDR + 1, sidetoneVolume);
   EEPROM.put(EEPROM_DAC_SETTINGS_ADDR + 2, txFreqHz);
+  dacSettingsPending = true;
+  dacSettingsChangedAt = millis();
+}
+
+void dacSettingsFlush() {
+  if (!dacSettingsPending) return;
+  dacSettingsPending = false;
   eeprom_commit();
-  Serial.print(F("Saved to EEPROM - Sidetone volume: ")); Serial.print(sidetoneVolume);
-  Serial.print(F(", TX frequency: ")); Serial.println(txFreqHz);
+  uint16_t freq;
+  EEPROM.get(EEPROM_DAC_SETTINGS_ADDR + 2, freq);
+  Serial.print(F("Saved to EEPROM - Sidetone volume: "));
+  Serial.print(EEPROM.read(EEPROM_DAC_SETTINGS_ADDR + 1));
+  Serial.print(F(", TX frequency: ")); Serial.println(freq);
+}
+
+void dacSettingsTask(unsigned long now) {
+  if (dacSettingsPending && now - dacSettingsChangedAt >= DAC_SETTINGS_SAVE_DELAY_MS) {
+    dacSettingsFlush();
+  }
 }
 
 void loadDacSettingsFromEEPROM(VailAdapter& adapter) {
