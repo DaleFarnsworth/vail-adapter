@@ -1,6 +1,6 @@
 #pragma once
 
-#include <MIDIUSB.h>
+#include "usb_compat.h"
 #include "keyers.h"
 #include "polybuzzer.h"
 #include "config.h" // Include config.h

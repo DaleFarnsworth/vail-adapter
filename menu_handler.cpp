@@ -3,7 +3,7 @@
 #include "settings_eeprom.h"
 #include "config.h"
 #include "equal_temperament.h"
-#include <MIDIUSB.h>
+#include "usb_compat.h"
 
 #define SETTING_MODE_TIMEOUT 30000  // 30 seconds
 

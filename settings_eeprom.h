@@ -5,6 +5,10 @@
 #include "adapter.h"
 #include "memory.h"
 
+// Prepares EEPROM emulation where the platform needs it (RP2040/RP2350).
+// Call once in setup() before any other EEPROM function.
+void initEEPROM();
+
 // EEPROM operations for adapter settings
 void saveSettingsToEEPROM(uint8_t keyerType, uint16_t ditDuration, uint8_t txNote);
 void saveRadioKeyerModeToEEPROM(bool radioKeyerMode);

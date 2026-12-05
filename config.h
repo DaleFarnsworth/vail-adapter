@@ -10,6 +10,24 @@
 // #define TRRS_TRINKEY
 // #define ARDUINO_MICRO_BOARD
 
+// RP2040 and RP2350 builds (the arduino-pico core) select their own
+// configuration from the board being built for, whatever is chosen above.
+#if defined(ARDUINO_ARCH_RP2040)
+  #undef V1_Basic_PCB
+  #undef V2_Basic_PCB
+  #undef Advanced_PCB
+  #undef NO_PCB_GITHUB_SPECS
+  #undef TRRS_TRINKEY
+  #undef ARDUINO_MICRO_BOARD
+  #if defined(ARDUINO_WAVESHARE_RP2350_ZERO)
+    #define RP2350_ZERO_BASIC
+  #elif defined(ARDUINO_WAVESHARE_RP2040_ZERO)
+    #define RP2040_ZERO_BASIC
+  #else
+    #error "The RP2040/RP2350 builds are for the Waveshare RP2040 Zero and RP2350 Zero boards"
+  #endif
+#endif
+
 // --- PIN DEFINITIONS BASED ON SELECTION ---
 
 #ifdef V1_Basic_PCB
@@ -105,6 +123,45 @@
   #define MAX_MEMORY_SLOTS 3
   #define MAX_TRANSITIONS_PER_MEMORY 100
   #define MAX_RECORDING_DURATION_MS 12000
+#endif
+
+#if defined(RP2040_ZERO_BASIC) || defined(RP2350_ZERO_BASIC)
+  // Waveshare RP2040-Zero or RP2350-Zero, hand-wired or on the keyer
+  // carrier: paddle and straight key inputs, with no button menu,
+  // capacitive touch, radio output or piezo. Both boards have the same
+  // pins. Physical pads:
+  //
+  //   GPIO   Use                 Pad
+  //   GP2    dit (tip)           21
+  //   GP1    dah (ring)          22
+  //   GP0    straight key        23
+  //   GND    keys (sleeve)       2
+  //
+  // The key inputs match the "No PCB" build. Build with the arduino-pico
+  // core, selecting its Waveshare RP2040 Zero or RP2350 Zero board and the
+  // Adafruit TinyUSB USB stack (FQBN rp2040:rp2040:waveshare_rp2040_zero:
+  // usbstack=tinyusb, or waveshare_rp2350_zero).
+  #define DIT_PIN 2
+  #define DAH_PIN 1
+  #define KEY_PIN 0
+  // No piezo: the buzzer never drives a pin. PIEZO_PIN is -1 ("none") only
+  // so shared code compiles.
+  #define NO_PIEZO
+  #define PIEZO_PIN -1
+  // BUTTON_PIN intentionally not defined — no menu
+  #define NO_CAPACITIVE_TOUCH
+  // No plain LED: the status light is the WS2812 RGB LED on GP16, lit dim
+  // green for "on"
+  #define STATUS_LED_WS2812
+  #define STATUS_LED_PIN 16
+  #define LED_ON true
+  #define LED_OFF (!LED_ON)
+  #undef BOARD_NAME  // the arduino-pico core predefines it
+  #ifdef RP2350_ZERO_BASIC
+    #define BOARD_NAME "RP2350-Zero"
+  #else
+    #define BOARD_NAME "RP2040-Zero"
+  #endif
 #endif
 
 #ifdef TRRS_TRINKEY

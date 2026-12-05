@@ -1,6 +1,8 @@
 #include "morse_audio.h"
 #include "config.h"
 #include "equal_temperament.h"
+#include "sound_out.h"
+#include "status_led.h"
 
 // Valid keyer types for cycling
 #define KEYER_STRAIGHT 1
@@ -19,13 +21,16 @@ void initMorseAudio(VailAdapter* adapterRef, int piezoPinRef) {
 // Quick descending tone for an undecodable Morse pattern in Keyboard Sim mode.
 // Short and distinct so it doesn't interrupt typing flow.
 void playInvalidCodeTone() {
-  tone(piezoPin, 600);
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
+  soundTone(piezoPin, 600);
   delay(40);
-  tone(piezoPin, 400);
+  soundTone(piezoPin, 400);
   delay(40);
-  tone(piezoPin, 200);
+  soundTone(piezoPin, 200);
   delay(60);
-  noTone(piezoPin);
+  soundOff(piezoPin);
 }
 
 // ============================================================================
@@ -33,28 +38,37 @@ void playInvalidCodeTone() {
 // ============================================================================
 
 void playMorseDit() {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   if (!adapter) return;
   uint8_t note = adapter->getTxNote();
   uint16_t ditDur = adapter->getDitDuration();
 
-  tone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(note));
+  soundTone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(note));
   delay(ditDur);
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(ditDur);  // Inter-element space = 1 dit
 }
 
 void playMorseDah() {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   if (!adapter) return;
   uint8_t note = adapter->getTxNote();
   uint16_t ditDur = adapter->getDitDuration();
 
-  tone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(note));
+  soundTone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(note));
   delay(ditDur * 3);
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(ditDur);  // Inter-element space = 1 dit
 }
 
 void playMorseChar(char c) {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   switch(c) {
     case 'A': playMorseDit(); playMorseDah(); break;
     case 'C': playMorseDah(); playMorseDit(); playMorseDah(); playMorseDit(); break;
@@ -87,6 +101,9 @@ void playMorseChar(char c) {
 }
 
 void playMorseWord(const char* word) {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   while (*word) {
     playMorseChar(*word);
     word++;
@@ -102,32 +119,41 @@ void playMorseWord(const char* word) {
 // ============================================================================
 
 void playDot(uint8_t noteNumber) {
-#ifndef NO_LED
-  digitalWrite(LED_BUILTIN, LED_ON);
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
 #endif
-  tone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(noteNumber));
+#ifndef NO_LED
+  statusLedSet(true);
+#endif
+  soundTone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(noteNumber));
   delay(DOT_DURATION);
 #ifndef NO_LED
-  digitalWrite(LED_BUILTIN, LED_OFF);
+  statusLedSet(false);
 #endif
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(ELEMENT_SPACE);
 }
 
 void playDash(uint8_t noteNumber) {
-#ifndef NO_LED
-  digitalWrite(LED_BUILTIN, LED_ON);
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
 #endif
-  tone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(noteNumber));
+#ifndef NO_LED
+  statusLedSet(true);
+#endif
+  soundTone(piezoPin, GET_EQUAL_TEMPERAMENT_NOTE(noteNumber));
   delay(DASH_DURATION);
 #ifndef NO_LED
-  digitalWrite(LED_BUILTIN, LED_OFF);
+  statusLedSet(false);
 #endif
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(ELEMENT_SPACE);
 }
 
 void playVAIL(uint8_t noteNumber) {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   playDot(noteNumber); playDot(noteNumber); playDot(noteNumber); playDash(noteNumber);
   delay(CHAR_SPACE - ELEMENT_SPACE);
   playDot(noteNumber); playDash(noteNumber);
@@ -135,7 +161,7 @@ void playVAIL(uint8_t noteNumber) {
   playDot(noteNumber); playDot(noteNumber);
   delay(CHAR_SPACE - ELEMENT_SPACE);
   playDot(noteNumber); playDash(noteNumber); playDot(noteNumber); playDot(noteNumber);
-  noTone(piezoPin);
+  soundOff(piezoPin);
 }
 
 // ============================================================================
@@ -143,6 +169,9 @@ void playVAIL(uint8_t noteNumber) {
 // ============================================================================
 
 void playAdjustmentBeep(bool isIncrease) {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   if (!adapter) return;
   uint8_t note = adapter->getTxNote();
   uint16_t frequency;
@@ -157,50 +186,62 @@ void playAdjustmentBeep(bool isIncrease) {
     frequency = GET_EQUAL_TEMPERAMENT_NOTE(lowNote);
   }
 
-  tone(piezoPin, frequency);
+  soundTone(piezoPin, frequency);
   delay(50);  // 50ms beep
-  noTone(piezoPin);
+  soundOff(piezoPin);
 }
 
 void playErrorTone() {
-  tone(piezoPin, 200);  // Low 200 Hz buzz
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
+  soundTone(piezoPin, 200);  // Low 200 Hz buzz
   delay(200);  // 200ms duration
-  noTone(piezoPin);
+  soundOff(piezoPin);
 }
 
 void playDescendingTones() {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   // Descending tone pattern for timeout/exit without save
   int frequencies[] = {1000, 900, 800, 700, 600, 500, 400};
   for (int i = 0; i < 7; i++) {
-    tone(piezoPin, frequencies[i]);
+    soundTone(piezoPin, frequencies[i]);
     delay(100);
-    noTone(piezoPin);
+    soundOff(piezoPin);
     if (i < 6) delay(20);  // Small gap between tones
   }
 }
 
 void playRecordingCountdown() {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   // "doot, doot, dah" countdown pattern (inspired by Mario Kart)
   // First doot: 800 Hz, 200ms
-  tone(piezoPin, 800);
+  soundTone(piezoPin, 800);
   delay(200);
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(200);  // Pause
 
   // Second doot: 800 Hz, 200ms
-  tone(piezoPin, 800);
+  soundTone(piezoPin, 800);
   delay(200);
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(200);  // Pause
 
   // Dah: 600 Hz, 600ms
-  tone(piezoPin, 600);
+  soundTone(piezoPin, 600);
   delay(600);
-  noTone(piezoPin);
+  soundOff(piezoPin);
   delay(200);  // Pause before recording starts
 }
 
 void playMemoryClearedAnnouncement(uint8_t slotNumber) {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   if (!adapter) return;
   // Play "[N] CLR" where N is the slot number (1-3)
   char slotChar = '1' + slotNumber;  // slotNumber is 0-2, we want '1'-'3'
@@ -229,6 +270,9 @@ const char* getKeyerTypeName(uint8_t keyerType) {
 }
 
 void playKeyerTypeCode(uint8_t keyerType) {
+#ifndef HAS_SOUND
+  return;  // no sound output on this board
+#endif
   if (!adapter) return;
   // Play Morse code identifier for the keyer type
   uint16_t ditDur = adapter->getDitDuration();

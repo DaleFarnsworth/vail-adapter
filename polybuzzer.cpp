@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include "polybuzzer.h"
 #include "equal_temperament.h"
+#include "config.h"
+#include "sound_out.h"
 
 PolyBuzzer::PolyBuzzer(uint8_t pin) {
         for (int i = 0; i < POLYBUZZER_MAX_TONES; i++) {
@@ -8,7 +10,9 @@ PolyBuzzer::PolyBuzzer(uint8_t pin) {
         }
         this->playing = 0;
         this->pin = pin;
+#ifndef NO_PIEZO
         pinMode(pin, OUTPUT);
+#endif
     }
 
 void PolyBuzzer::update() {
@@ -18,14 +22,14 @@ void PolyBuzzer::update() {
                 this->playing = this->tones[i];
                 Serial.print("Buzzer playing frequency: ");
                 Serial.println(this->playing);
-                tone(this->pin, this->playing);
+                soundTone(this->pin, this->playing);
             }
             return;
         }
     }
     this->playing = 0;
     Serial.println("Buzzer stopped");
-    noTone(this->pin);
+    soundOff(this->pin);
 }
 
 // On single-slot builds (AVR), remap any higher-priority slot request to

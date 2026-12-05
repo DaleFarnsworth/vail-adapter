@@ -1,6 +1,5 @@
 #include <Arduino.h>
-#include <Keyboard.h>
-#include <MIDIUSB.h>
+#include "usb_compat.h"
 #include <stddef.h>
 #include "keyers.h"
 #include "adapter.h"
@@ -963,6 +962,8 @@ Serial.println(F("Software reset requested."));
 delay(20);
 #if defined(ARDUINO_ARCH_SAMD)
 NVIC_SystemReset();
+#elif defined(ARDUINO_ARCH_RP2040)
+rp2040.reboot();
 #else
 Serial.println(F("Software reset not supported on this board."));
 #endif

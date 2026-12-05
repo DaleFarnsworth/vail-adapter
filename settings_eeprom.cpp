@@ -14,6 +14,15 @@
   #define EEPROM_EMULATION_SIZE (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES)
   #include <FlashStorage_SAMD.h>
   #define EEPROM_NEEDS_COMMIT 1
+#elif defined(ARDUINO_ARCH_RP2040)
+  // RP2040/RP2350 emulate EEPROM in the last sector of flash. The core's
+  // library needs EEPROM.begin(size) before use (see initEEPROM()) and
+  // EEPROM.commit() to write, and holds at most 4096 bytes.
+  #include <EEPROM.h>
+  #define EEPROM_EMULATION_SIZE (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES)
+  static_assert(EEPROM_EMULATION_SIZE <= 4096,
+                "CW memory map does not fit in the RP2040/RP2350 EEPROM emulation");
+  #define EEPROM_NEEDS_COMMIT 1
 #else
   // AVR (e.g. Arduino Micro ATmega32U4) has native EEPROM. Writes are committed
   // per byte by the hardware and EEPROM.commit() is not provided.
@@ -22,10 +31,30 @@
   static_assert(EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES <= E2END + 1,
                 "CW memory map does not fit in this chip's EEPROM");
 #endif
-#include <MIDIUSB.h>
+#include "usb_compat.h"
+
+void initEEPROM() {
+#if defined(ARDUINO_ARCH_RP2040)
+  EEPROM.begin(EEPROM_EMULATION_SIZE);
+#endif
+}
+
+#if defined(ARDUINO_ARCH_RP2040)
+// Held while loadSettingsFromEEPROM() replays the saved settings, each of
+// which would otherwise save them again
+static bool deferCommit = false;
+extern "C" uint8_t _EEPROM_start;    // the emulated EEPROM's flash sector
+#endif
 
 static inline void eeprom_commit() {
 #ifdef EEPROM_NEEDS_COMMIT
+#if defined(ARDUINO_ARCH_RP2040)
+  // A flash write erases the whole sector and stops both cores for tens of
+  // milliseconds: skip it when the settings are already in flash as they
+  // are
+  if (deferCommit) return;
+  if (memcmp(EEPROM.getConstDataPtr(), &_EEPROM_start, EEPROM.length()) == 0) return;
+#endif
   EEPROM.commit();
 #endif
 }
@@ -94,6 +123,11 @@ void loadRadioKeyerModeFromEEPROM(VailAdapter& adapter) {
 
 void loadSettingsFromEEPROM(VailAdapter& adapter) {
   if (EEPROM.read(EEPROM_VALID_FLAG_ADDR) == EEPROM_VALID_VALUE) {
+#if defined(ARDUINO_ARCH_RP2040)
+    // Replaying CC1 saves the settings with the keyer not yet restored:
+    // save once, at the end, which then finds nothing changed
+    deferCommit = true;
+#endif
     uint8_t keyerType = EEPROM.read(EEPROM_KEYER_TYPE_ADDR);
     uint16_t ditDurationVal;
     EEPROM.get(EEPROM_DIT_DURATION_ADDR, ditDurationVal);
@@ -118,6 +152,10 @@ void loadSettingsFromEEPROM(VailAdapter& adapter) {
       event.byte2 = keyerType; event.byte3 = 0;
       adapter.HandleMIDI(event);
     }
+#if defined(ARDUINO_ARCH_RP2040)
+    deferCommit = false;
+    eeprom_commit();
+#endif
   } else {
     Serial.println("EEPROM initializing with default values...");
     EEPROM.write(EEPROM_KEYER_TYPE_ADDR, 8);  // Default to Iambic B

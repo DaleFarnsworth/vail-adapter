@@ -1,7 +1,7 @@
 #include "config.h"
 
-#include <MIDIUSB.h>
-#include <Keyboard.h>
+#include "usb_compat.h"
+#include "status_led.h"
 #ifndef NO_CAPACITIVE_TOUCH
 #include <Adafruit_FreeTouch.h>
 #endif
@@ -103,14 +103,15 @@ PlaybackState playbackState;             // Current playback state
 #endif
 
 void setup() {
+  usbCompatBegin();  // RP2040/RP2350: add the USB MIDI and keyboard interfaces
+  initEEPROM();      // RP2040/RP2350: map the emulated EEPROM
   Serial.begin(9600);
   delay(500);
   Serial.print("\n\nVail Adapter starting on: ");
   Serial.println(BOARD_NAME);
 
 #ifndef NO_LED
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, LED_OFF);
+  statusLedBegin();
 #endif
 
 #ifdef BUTTON_PIN
@@ -291,7 +292,7 @@ void setLED() {
   } else {
     finalLedState = adapter.KeyboardMode();
   }
-  digitalWrite(LED_BUILTIN, finalLedState ? LED_ON : LED_OFF);
+  statusLedSet(finalLedState);
 #endif
 }
 
