@@ -75,6 +75,17 @@ jobs:
             fqbn: "arduino:avr:micro"
             hw_define: "ARDUINO_MICRO_BOARD"
             uf2_name: "mic.hex"
+          # --- Vail Audio Adapter: Waveshare RP2040-Zero and RP2350-Zero ---
+          # config.h picks the configuration from the board, so hw_define
+          # doesn't matter here. The core writes the UF2 itself.
+          - board_name: "RP2040_ZERO"
+            fqbn: "rp2040:rp2040:waveshare_rp2040_zero:usbstack=tinyusb"
+            hw_define: "NO_PCB_GITHUB_SPECS"
+            uf2_name: "z40.uf2"
+          - board_name: "RP2350_ZERO"
+            fqbn: "rp2040:rp2040:waveshare_rp2350_zero:usbstack=tinyusb"
+            hw_define: "NO_PCB_GITHUB_SPECS"
+            uf2_name: "z35.uf2"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -87,11 +98,12 @@ jobs:
       - name: Configure Arduino CLI and Install Cores & Libraries
         run: |
           arduino-cli config init
-          arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
+          arduino-cli config add board_manager.additional_urls https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json https://adafruit.github.io/arduino-board-index/package_adafruit_index.json https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
           arduino-cli core update-index
           arduino-cli core install Seeeduino:samd
           arduino-cli core install adafruit:samd
           arduino-cli core install arduino:avr
+          arduino-cli core install rp2040:rp2040
           arduino-cli lib update-index
           arduino-cli lib install MIDIUSB
           arduino-cli lib install "Adafruit FreeTouch Library"
@@ -111,7 +123,7 @@ jobs:
         env: { SKETCH_DIR: "." }
         run: arduino-cli compile --fqbn ${{ matrix.fqbn }} --output-dir build_output --export-binaries $SKETCH_DIR
       - name: Find or Clone uf2conv.py
-        if: ${{ !endsWith(matrix.uf2_name, '.hex') }}
+        if: ${{ !endsWith(matrix.uf2_name, '.hex') && !startsWith(matrix.fqbn, 'rp2040:') }}
         id: find_uf2conv
         run: |
           UF2_CONV_PATH=$(find $HOME/.arduino15/packages/ -name "uf2conv.py" | head -n 1)
@@ -122,12 +134,18 @@ jobs:
           fi
           echo "UF2_CONV=$UF2_CONV_PATH" >> $GITHUB_ENV
       - name: Convert to UF2 (SAMD21 only)
-        if: ${{ !endsWith(matrix.uf2_name, '.hex') }}
+        if: ${{ !endsWith(matrix.uf2_name, '.hex') && !startsWith(matrix.fqbn, 'rp2040:') }}
         env: { UF2_FAMILY_ID: "0x68ED2B88", UF2_BASE_ADDR: "0x2000" }
         run: |
           BIN_FILE=$(find build_output -name "*.bin" | head -n 1)
           if [ -z "$BIN_FILE" ]; then echo "Error: No .bin file found!"; exit 1; fi
           python3 ${{ env.UF2_CONV }} -c -f ${{ env.UF2_FAMILY_ID }} -b ${{ env.UF2_BASE_ADDR }} "$BIN_FILE" -o "${{ matrix.uf2_name }}"
+      - name: Copy UF2 file (RP2040/RP2350 only)
+        if: ${{ startsWith(matrix.fqbn, 'rp2040:') }}
+        run: |
+          UF2_FILE=$(find build_output -name "*.uf2" | head -n 1)
+          if [ -z "$UF2_FILE" ]; then echo "Error: No .uf2 file found!"; exit 1; fi
+          cp "$UF2_FILE" "${{ matrix.uf2_name }}"
       - name: Copy HEX file (AVR only)
         if: ${{ endsWith(matrix.uf2_name, '.hex') }}
         run: |

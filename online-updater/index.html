@@ -109,6 +109,12 @@
                 <h3>DIY No PCB</h3>
                 <p>Hand-wired or breadboard build following GitHub specs, QT Py, XIAO, or Arduino Micro</p>
             </div>
+
+            <div class="selection-card" data-model="audio" role="button" tabindex="0">
+                <div class="card-icon">🎧</div>
+                <h3>Vail Audio Adapter</h3>
+                <p>RP2040-Zero or RP2350-Zero with a TLV320DAC3100: headphone sidetone and a USB sound card</p>
+            </div>
         </div>
     </section>
 
@@ -179,6 +185,7 @@
                     </div>
                     <ul class="advanced-tips">
                         <li>You can also enter bootloader mode by double-tapping the reset button on the adapter. A drive named QTPYBOOT, XIAOBOOT, or ADAPTERBOOT will appear.</li>
+                        <li>On the Vail Audio Adapter, hold the Zero's BOOT button while plugging it in instead. A drive named RPI-RP2 (RP2040-Zero) or RP2350 (RP2350-Zero) will appear.</li>
                         <li>The normal picker is filtered to devices that look like your adapter. "Pick port manually" shows every serial port on the system.</li>
                         <li>Linux permission denied: <code>sudo usermod -a -G dialout $USER</code> then log out and back in.</li>
                     </ul>
@@ -201,7 +208,8 @@
             <ol class="uf2-steps">
                 <li>
                     <div class="uf2-step-title">Put the adapter in bootloader mode</div>
-                    <p>Click below and pick your adapter, or double-tap the reset button on the board. Either way a USB drive named <strong>QTPYBOOT</strong>, <strong>XIAOBOOT</strong>, or <strong>ADAPTERBOOT</strong> appears.</p>
+                    <p class="samd-only">Click below and pick your adapter, or double-tap the reset button on the board. Either way a USB drive named <strong>QTPYBOOT</strong>, <strong>XIAOBOOT</strong>, or <strong>ADAPTERBOOT</strong> appears.</p>
+                    <p class="audio-only" style="display: none;">Click below and pick your adapter, or hold the Zero's <strong>BOOT</strong> button while plugging it in. Either way a USB drive named <strong>RPI-RP2</strong> (RP2040-Zero) or <strong>RP2350</strong> (RP2350-Zero) appears.</p>
                     <button id="bootModeButton" class="btn-secondary">Enter bootloader mode</button>
                     <div class="flash-hint" id="uf2BootHint" style="display: none;"></div>
                 </li>
@@ -211,6 +219,8 @@
                         <span class="board-row-label">Board inside <span class="muted">(auto-filled if you used the button above, otherwise it's printed on the board)</span></span>
                         <button class="board-pick" data-board="qtpy">QT Py</button>
                         <button class="board-pick" data-board="xiao">XIAO</button>
+                        <button class="board-pick" data-board="rp2040zero">RP2040-Zero</button>
+                        <button class="board-pick" data-board="rp2350zero">RP2350-Zero</button>
                     </div>
                     <a href="#" id="downloadButton" class="btn-download disabled" role="button" aria-disabled="true">
                         <span class="download-icon">⬇️</span>
@@ -219,7 +229,7 @@
                 </li>
                 <li>
                     <div class="uf2-step-title">Drag the file onto the boot drive</div>
-                    <p>Drop the downloaded .uf2 onto the QTPYBOOT / XIAOBOOT / ADAPTERBOOT drive. The drive ejects itself when the update finishes, then the adapter restarts on the new firmware.</p>
+                    <p>Drop the downloaded .uf2 onto the QTPYBOOT / XIAOBOOT / ADAPTERBOOT drive, or RPI-RP2 / RP2350 on the Vail Audio Adapter. The drive ejects itself when the update finishes, then the adapter restarts on the new firmware.</p>
                 </li>
             </ol>
 
@@ -330,6 +340,7 @@
 <script src="esp-flasher.js?v=2026-10-26.1" type="module"></script>
 <script src="avr109-flasher.js?v=2026-06-11.1"></script>
 <script src="samba-flasher.js?v=2026-07-08.3"></script>
-<script src="script.js?v=2026-10-26.1" defer></script>
+<script src="pico-flasher.js?v=2026-12-05.1"></script>
+<script src="script.js?v=2026-12-05.1" defer></script>
 </body>
 </html>

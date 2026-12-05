@@ -13,8 +13,8 @@
 const wizardState = {
     step: 'device',
     device: null,     // 'adapter' | 'summit'
-    model: null,      // 'basic_pcb' | 'advanced_pcb' | 'vail_lite' | 'non_pcb'
-    board: null,      // 'qtpy' | 'xiao' | 'micro' | 'trinkey'
+    model: null,      // 'basic_pcb' | 'advanced_pcb' | 'vail_lite' | 'non_pcb' | 'audio'
+    board: null,      // 'qtpy' | 'xiao' | 'micro' | 'trinkey' | 'rp2040zero' | 'rp2350zero'
     flashMethod: 'serial', // 'serial' | 'uf2'
 };
 
@@ -237,6 +237,9 @@ const adapterReleases = {
 // keeps older, not-yet-restamped releases working.
 function getFirmwareBase() {
     if (wizardState.model === 'vail_lite') return { base: 'vl', legacyBase: 'trinkey_vail_adapter', ext: 'uf2' };
+    if (wizardState.board === 'rp2040zero') return { base: 'z40', legacyBase: null, ext: 'uf2' };
+    if (wizardState.board === 'rp2350zero') return { base: 'z35', legacyBase: null, ext: 'uf2' };
+    if (wizardState.model === 'audio') return null;   // the board isn't known yet
     if (wizardState.board === 'micro') return { base: 'mic', legacyBase: 'arduino_micro', ext: 'hex' };
     if (!wizardState.model || !wizardState.board) return null;
     const p = wizardState.board === 'xiao' ? 'x' : 'q';
@@ -274,6 +277,7 @@ function getModelName(model) {
         advanced_pcb: 'Advanced PCB',
         vail_lite: 'Vail Lite',
         non_pcb: 'DIY No PCB',
+        audio: 'Vail Audio Adapter',
     })[model] || model;
 }
 
@@ -283,7 +287,15 @@ function getBoardName(board) {
         xiao: 'XIAO',
         micro: 'Arduino Micro',
         trinkey: 'Trinkey',
+        rp2040zero: 'RP2040-Zero',
+        rp2350zero: 'RP2350-Zero',
     })[board] || board;
+}
+
+// The Vail Audio Adapter's boards update over their serial port with the
+// firmware's own updater, or through the boot ROM's drive: no SAM-BA
+function isZeroBoard(board) {
+    return board === 'rp2040zero' || board === 'rp2350zero';
 }
 
 function getConfigText() {
@@ -434,13 +446,18 @@ function updateUpdateScreen() {
     // UF2 fallback board chips: shown for models where the board matters and
     // hasn't been detected as something UF2 can't serve (micro).
     const row = document.getElementById('uf2BoardRow');
+    const isAudio = wizardState.model === 'audio';
     if (row) {
         const needsBoard = wizardState.model && wizardState.model !== 'vail_lite' && !isMicro;
         row.style.display = needsBoard ? '' : 'none';
         row.querySelectorAll('.board-pick').forEach(btn => {
+            // The Vail Audio Adapter's boards, or the others
+            btn.style.display = isZeroBoard(btn.dataset.board) === isAudio ? '' : 'none';
             btn.classList.toggle('active', btn.dataset.board === wizardState.board);
         });
     }
+    document.querySelectorAll('#methodUf2Panel .audio-only').forEach(el => { el.style.display = isAudio ? '' : 'none'; });
+    document.querySelectorAll('#methodUf2Panel .samd-only').forEach(el => { el.style.display = isAudio ? 'none' : ''; });
 
     // UF2 download link
     updateDownloadButton();
@@ -484,7 +501,12 @@ const KNOWN_VENDORS = [
     0x2341, // Arduino (Micro)
     0x2A03, // Arduino.org (older Micro clones)
     0x1B4F, // SparkFun (32U4 clones)
+    0x2E8A, // Raspberry Pi (RP2040-Zero and RP2350-Zero, Vail Audio Adapter)
 ];
+
+// The arduino-pico core's product IDs for the Zero boards. Their boot ROM
+// bootloaders are drives only, never serial ports.
+const ZERO_PIDS = { 0x0003: 'rp2040zero', 0x10B0: 'rp2350zero' };
 
 // Vendor filters for the browser's port picker, so the list doesn't fill up
 // with Bluetooth COM ports and other serial junk. Narrowed to the board once
@@ -496,12 +518,15 @@ function boardFilters() {
         trinkey: [0x239A],
         xiao: [0x2886],
         micro: [0x2341, 0x2A03, 0x1B4F],
+        rp2040zero: [0x2E8A],
+        rp2350zero: [0x2E8A],
     })[wizardState.board];
     const byModel = ({
         basic_pcb: [0x239A, 0x2886],
         advanced_pcb: [0x239A, 0x2886],
         vail_lite: [0x239A],
         non_pcb: KNOWN_VENDORS,
+        audio: [0x2E8A],
     })[wizardState.model];
     return (byBoard || byModel || KNOWN_VENDORS).map(v => ({ usbVendorId: v }));
 }
@@ -515,6 +540,7 @@ function detectBoardFromPort(port) {
         if (info.usbVendorId === 0x2886) return 'xiao';
         if ([0x2341, 0x2A03, 0x1B4F].includes(info.usbVendorId)) return 'micro';
         if (info.usbVendorId === 0x239A) return wizardState.model === 'vail_lite' ? 'trinkey' : 'qtpy';
+        if (info.usbVendorId === 0x2E8A) return ZERO_PIDS[info.usbProductId] || null;
         return null;
     } catch (_) { return null; }
 }
@@ -532,6 +558,7 @@ function classifyPort(port) {
         const info = port.getInfo();
         if (!info || !info.usbVendorId) return 'unknown';
         if (!KNOWN_VENDORS.includes(info.usbVendorId)) return 'unknown';
+        if (info.usbVendorId === 0x2E8A) return 'app';   // no serial bootloader
         return (info.usbProductId & 0x8000) ? 'app' : 'bootloader';
     } catch (_) { return 'unknown'; }
 }
@@ -757,6 +784,7 @@ const flashEngine = {
             }
             const isMicro = wizardState.board === 'micro';
             if (isMicro) flashLog('Note: Arduino Micro support is experimental.');
+            const isZero = isZeroBoard(wizardState.board);
 
             // Now that the board is known, resolve and fetch the firmware.
             const firmware = getFirmwareFile();
@@ -767,6 +795,24 @@ const flashEngine = {
             }
             flashLog(`Fetching ${firmware.filename}…`);
             const firmwarePromise = this.fetchFirmware(firmware);
+
+            if (isZero) {
+                // The running firmware updates itself: no bootloader step
+                flashUI.stage('find', 'done');
+                flashUI.stage('boot', 'done');
+                flashUI.stage('write', 'active');
+                const fw = await firmwarePromise;
+                await this.flashZero(port, fw);
+                flashUI.stage('write', 'done');
+                flashUI.stage('done', 'done');
+                flashUI.progress(1, 1);
+                flashUI.result(
+                    `<strong>Firmware installed.</strong> Your adapter checked it and is restarting into ${escapeHtml(getSelectedVersionLabel())}, its light back on in a few seconds.`,
+                    true
+                );
+                flashUI.button('Update again', false);
+                return;
+            }
 
             let cls = classifyPort(port);
             if (manualPick && cls === 'unknown') {
@@ -864,6 +910,11 @@ const flashEngine = {
         if (firmware.size && buf.byteLength !== firmware.size) {
             throw new Error(`Firmware download was incomplete (got ${buf.byteLength} of ${firmware.size} bytes). Try again.`);
         }
+        if (isZeroBoard(wizardState.board)) {
+            const uf2 = window.PicoFlasher.parseUF2(buf);
+            flashLog(`Firmware ready: ${uf2.bytes} bytes for the ${window.PicoFlasher.familyName(uf2.family)}.`);
+            return { kind: 'pico', uf2 };
+        }
         const { bin, baseAddr } = window.uf2ToBin(buf);
         flashLog(`Firmware ready: ${bin.length} bytes @ 0x${baseAddr.toString(16)}.`);
         return { kind: 'bin', bin, baseAddr };
@@ -952,6 +1003,28 @@ const flashEngine = {
         }
     },
 
+    // The Vail Audio Adapter's firmware takes the new image over its serial
+    // port, checks it, installs it and restarts (serial_update.cpp).
+    // Firmware from before the updater doesn't answer: then it's restarted
+    // into its bootloader, for the file to be copied onto the drive.
+    async flashZero(port, fw) {
+        if (fw.kind !== 'pico') throw new Error('Wrong firmware type for this board.');
+        const P = window.PicoFlasher;
+        const image = P.uf2FlashImage(fw.uf2);
+        flashLog(`Sending ${image.length} bytes over the serial port…`);
+        try {
+            await P.serialUpdate(port, image, fw.uf2.family, (sent, total) => flashUI.progress(sent, total));
+        } catch (err) {
+            if (!(err instanceof P.NoUpdaterError)) throw err;
+            flashLog("The adapter didn't answer: its firmware is older than the serial updater.");
+            await touch1200(port);
+            setMethod('uf2');
+            throw new Error('This adapter\'s firmware is too old to update from the browser. It has been restarted into its bootloader, ' +
+                'so a drive named RPI-RP2 or RP2350 appears: download the file below and copy it onto that drive. After that, updates work from the browser.');
+        }
+        flashLog('✅ The adapter checked the firmware and is installing it.');
+    },
+
     async flashAvr109(port, fw) {
         if (fw.kind !== 'hex') throw new Error('Wrong firmware type for this board.');
         const flasher = new window.AVR109Flasher({
@@ -1010,7 +1083,7 @@ async function enterBootloaderOnly(logFn, hintElId) {
         }
         logFn('Sending reboot-to-bootloader command (1200 baud touch)…');
         await touch1200(port);
-        logFn('✅ Done. The boot drive (QTPYBOOT / XIAOBOOT / ADAPTERBOOT) should appear in a few seconds.');
+        logFn('✅ Done. The boot drive (QTPYBOOT / XIAOBOOT / ADAPTERBOOT, or RPI-RP2 / RP2350 on the Vail Audio Adapter) should appear in a few seconds.');
         setHint('Done. Watch for the boot drive to appear, then continue to the next step.', true);
     } catch (err) {
         if (err.name === 'NotFoundError') { setHint(''); return; }
