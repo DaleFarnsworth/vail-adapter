@@ -32,6 +32,7 @@
                 "CW memory map does not fit in this chip's EEPROM");
 #endif
 #include "usb_compat.h"
+#include "dac_sidetone.h"
 
 void initEEPROM() {
 #if defined(ARDUINO_ARCH_RP2040)
@@ -55,7 +56,15 @@ static inline void eeprom_commit() {
   if (deferCommit) return;
   if (memcmp(EEPROM.getConstDataPtr(), &_EEPROM_start, EEPROM.length()) == 0) return;
 #endif
+#ifdef HAS_DAC_SIDETONE
+  // The flash write stops the tone generator and the interrupt that feeds
+  // I2S for tens of milliseconds: hold the output on silence meanwhile
+  dacSidetoneHold();
   EEPROM.commit();
+  dacSidetoneRelease();
+#else
+  EEPROM.commit();
+#endif
 #endif
 }
 

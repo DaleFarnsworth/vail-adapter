@@ -127,9 +127,10 @@
 
 #if defined(RP2040_ZERO_BASIC) || defined(RP2350_ZERO_BASIC)
   // Waveshare RP2040-Zero or RP2350-Zero, hand-wired or on the keyer
-  // carrier: paddle and straight key inputs, with no button menu,
-  // capacitive touch, radio output or piezo. Both boards have the same
-  // pins. Physical pads:
+  // carrier: paddle and straight key inputs, with sidetone through an
+  // Adafruit TLV320DAC3100 I2S DAC instead of a piezo. No button menu,
+  // capacitive touch or radio output. Both boards have the same pins.
+  // Physical pads:
   //
   //   GPIO   Use                 Pad
   //   GP2    dit (tip)           21
@@ -137,10 +138,20 @@
   //   GP0    straight key        23
   //   GND    keys (sleeve)       2
   //
-  // The key inputs match the "No PCB" build. Build with the arduino-pico
-  // core, selecting its Waveshare RP2040 Zero or RP2350 Zero board and the
-  // Adafruit TinyUSB USB stack (FQBN rp2040:rp2040:waveshare_rp2040_zero:
-  // usbstack=tinyusb, or waveshare_rp2350_zero).
+  //   GP4    DAC SDA             19
+  //   GP5    DAC SCL             18
+  //   GP7    DAC RST             16
+  //   GP9    DAC DIN             14
+  //   GP10   DAC BCK             13
+  //   GP11   DAC WSEL            12
+  //   3V3    DAC VIN             3
+  //   GND    DAC GND             2 (the only one)
+  //
+  // Leave the DAC's MCLK unconnected. The key inputs match the "No PCB"
+  // build. Build with the arduino-pico core, selecting its Waveshare RP2040
+  // Zero or RP2350 Zero board and the Adafruit TinyUSB USB stack (FQBN
+  // rp2040:rp2040:waveshare_rp2040_zero:usbstack=tinyusb, or
+  // waveshare_rp2350_zero).
   #define DIT_PIN 2
   #define DAH_PIN 1
   #define KEY_PIN 0
@@ -148,6 +159,18 @@
   // so shared code compiles.
   #define NO_PIEZO
   #define PIEZO_PIN -1
+
+  // Sidetone and the other sounds go to a TLV320DAC3100 (Adafruit 6309),
+  // headphone output only. Comment out HAS_DAC_SIDETONE for a silent build.
+  // If the DAC doesn't answer, the adapter runs silently and keeps trying.
+  #define HAS_DAC_SIDETONE
+  #define DAC_I2C_SDA_PIN    4
+  #define DAC_I2C_SCL_PIN    5
+  #define DAC_RESET_PIN      7
+  #define DAC_I2S_DATA_PIN   9
+  #define DAC_I2S_BCLK_PIN   10   // WSEL is always the next pin, GP11
+  #define DAC_SIDETONE_AMPLITUDE 8192   // sine peak, out of 32767 (-12 dBFS)
+  #define DAC_HP_ANALOG_ATTEN    12     // headphone attenuation, 0 = 0 dB
   // BUTTON_PIN intentionally not defined — no menu
   #define NO_CAPACITIVE_TOUCH
   // No plain LED: the status light is the WS2812 RGB LED on GP16, lit dim

@@ -13,6 +13,9 @@
 
 extern void saveSettingsToEEPROM(uint8_t keyerType, uint16_t ditDuration, uint8_t txNote);
 extern void savePaddleSwapModeToEEPROM(uint8_t paddleSwapMode);
+#ifdef HAS_DAC_SIDETONE
+#include "dac_sidetone.h"
+#endif
 
 VailAdapter::VailAdapter(unsigned int PiezoPin) {
 this->buzzer = new PolyBuzzer(PiezoPin);
@@ -963,6 +966,9 @@ delay(20);
 #if defined(ARDUINO_ARCH_SAMD)
 NVIC_SystemReset();
 #elif defined(ARDUINO_ARCH_RP2040)
+#ifdef HAS_DAC_SIDETONE
+dacSidetoneShutdown();  // so it doesn't play noise while the chip restarts
+#endif
 rp2040.reboot();
 #else
 Serial.println(F("Software reset not supported on this board."));

@@ -2,6 +2,7 @@
 
 #include "usb_compat.h"
 #include "status_led.h"
+#include "dac_sidetone.h"
 #ifndef NO_CAPACITIVE_TOUCH
 #include <Adafruit_FreeTouch.h>
 #endif
@@ -159,6 +160,10 @@ void setup() {
   Serial.println(RADIO_INACTIVE_LEVEL == LOW ? "LOW" : "HIGH");
 #endif
 
+#ifdef HAS_DAC_SIDETONE
+  dacSidetoneBegin();
+#endif
+
   // Initialize audio module
   initMorseAudio(&adapter, PIEZO_PIN);
 
@@ -302,6 +307,9 @@ void loop() {
 
   setLED();
   adapter.Tick(currentTime);
+#ifdef HAS_DAC_SIDETONE
+  dacSidetoneTask(currentTime);
+#endif
 
 #ifdef BUTTON_PIN
   MenuHandlerState& menuState = getMenuState();
