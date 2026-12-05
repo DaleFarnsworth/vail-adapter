@@ -6,7 +6,7 @@
   <img src="docs/vail-adapter-cases.jpg" alt="Vail Adapter 3D printed cases in several colors" height="250" />
 </p>
 
-The Vail Adapter is a small USB gadget that turns your Morse key or paddle into a USB device. It shows up as both a keyboard and a MIDI device, so it works with [Vail](https://vail.woozle.org/), [VBand](https://hamradio.solutions/vband/), and pretty much any CW software. The keyer logic and the sidetone run on the adapter itself, so there is no browser or operating system latency in your keying, even when you are running fast. It works on SAMD21 boards (the Seeed XIAO, the Adafruit QT Py, and the TRRS Trinkey), and there is an experimental build for the AVR Arduino Micro.
+The Vail Adapter is a small USB gadget that turns your Morse key or paddle into a USB device. It shows up as both a keyboard and a MIDI device, so it works with [Vail](https://vail.woozle.org/), [VBand](https://hamradio.solutions/vband/), and pretty much any CW software. The keyer logic and the sidetone run on the adapter itself, so there is no browser or operating system latency in your keying, even when you are running fast. It works on SAMD21 boards (the Seeed XIAO, the Adafruit QT Py, and the TRRS Trinkey), there is an experimental build for the AVR Arduino Micro, and the Vail Audio Adapter build runs on the Waveshare RP2040-Zero and RP2350-Zero with a headphone DAC.
 
 Here is a short video that shows what it can do: [Vail Adapter benefits](https://www.youtube.com/watch?v=XQ-mwdyLkOY) (4:46).
 
@@ -90,6 +90,19 @@ This is a 5V AVR alternative to the SAMD21 boards. It is for DIY and breadboard 
 * Wiring: D2 is Dit, D1 is Dah, D0 is the Straight Key, D10 is the Piezo, and GND is ground. There is a full walkthrough in [docs/advanced-install.md](docs/advanced-install.md).
 * A few things it cannot do compared to the SAMD21 boards: no capacitive touch, no button menu, and no status LEDs. The CW memories are shorter at about 12 seconds each, and the radio output on A2 and A3 runs at 5V, so check that your radio can handle it or use a level shifter.
 * Flashing is different too. It uses WebSerial with the AVR109 (Caterina) bootloader instead of UF2 drag and drop. Flash it at [update.vailadapter.com](https://update.vailadapter.com) by choosing DIY No PCB and then Arduino Micro in Chrome, Edge, or Opera, or run `arduino-cli upload --fqbn arduino:avr:micro`.
+
+### Vail Audio Adapter (RP2040-Zero or RP2350-Zero)
+
+This build adds headphone audio. A Waveshare RP2040-Zero or RP2350-Zero drives an [Adafruit TLV320DAC3100](https://www.adafruit.com/product/6309) I2S DAC, which plays a clean sine sidetone through headphones instead of a piezo. It is also a USB sound card, so radio software on the computer can send its receive audio to the same headphones, with the sidetone mixed on top.
+
+* Wiring, by the Zero's GPIO (pad) numbers: GP2 (21) is Dit, GP1 (22) is Dah, GP0 (23) is the Straight Key, and GND (2) is ground. The DAC takes SDA on GP4 (19), SCL on GP5 (18), RST on GP7 (16), DIN on GP9 (14), BCK on GP10 (13), WSEL on GP11 (12), VIN on 3V3 (3) and GND (2). Leave its MCLK unconnected. The full table is in [config.h](config.h).
+* The status light is the Zero's RGB LED, which glows dim green.
+* The sound card is a 48 kHz stereo USB Audio Class 1 speaker with a feedback endpoint, so the computer follows the DAC's clock and no samples are dropped or repeated. No driver is needed. The computer's volume for it sets the radio audio and, by default, the sidetone too, so the two keep their balance. The radio audio is muted while the sidetone sounds.
+* Two extra MIDI commands set the sidetone: CC64 (0x40) for its volume and CC65 (0x41) for its pitch in 10 Hz steps. Both are in the [MIDI spec](docs/MIDI_INTEGRATION_SPEC.md).
+* No button menu, CW memories, capacitive touch or radio output.
+* Update it at [update.vailadapter.com](https://update.vailadapter.com) by choosing Vail Audio Adapter. The firmware updates itself over the USB serial port, with no bootloader step. For a first install, hold the Zero's BOOT button while plugging it in and copy the UF2 onto the RPI-RP2 or RP2350 drive. [tools/serial_update/serial_update.py](tools/serial_update/serial_update.py) does the same update from the command line.
+* To build it yourself, use the [arduino-pico](https://github.com/earlephilhower/arduino-pico) core with the Adafruit TinyUSB USB stack: `arduino-cli compile --fqbn rp2040:rp2040:waveshare_rp2040_zero:usbstack=tinyusb` (or `waveshare_rp2350_zero`). config.h picks the configuration from the board.
+* If the firmware ever stops, a watchdog restarts it, and the next start says on the serial port where it was stuck.
 
 ## Setting it up
 
