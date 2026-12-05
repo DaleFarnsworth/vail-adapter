@@ -210,3 +210,12 @@ jobs:
           echo "Assets to upload to $TAG:"
           ls -1 release_assets
           gh release upload "$TAG" release_assets/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # On a fork, publish the release's Vail Audio Adapter firmware with the
+  # audio updater page (audio-updater.yml)
+  audio_updater:
+    needs: attach_release_assets
+    if: ${{ github.event_name == 'release' && github.repository != 'Vail-CW/vail-adapter' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/audio-updater.yml

@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Forks serve the Vail Audio Adapter updater instead (audio-updater.yml)
+    if: ${{ github.repository == 'Vail-CW/vail-adapter' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
