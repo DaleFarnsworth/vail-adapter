@@ -1,0 +1,52 @@
+name: Deploy the Vail Audio Adapter updater
+
+# Publishes audio-updater/ with the RP2040-Zero and RP2350-Zero firmware of
+# every release of this repository to the gh-pages branch, for GitHub
+# Pages to serve. Only for forks: the Vail-CW repository has the full
+# updater at update.vailadapter.com. See audio-updater/README.md.
+#
+# build_uf2.yml calls this once a release's firmware is attached. It also
+# runs when the page changes, and by hand.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [audio]
+    paths:
+      - 'audio-updater/**'
+      - 'online-updater/pico-flasher.js'
+      - 'online-updater/favicon.svg'
+      - '.github/workflows/audio-updater.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audio-updater
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.repository != 'Vail-CW/vail-adapter' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build the site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 audio-updater/make_site.py --repo "$GITHUB_REPOSITORY" --out site
+
+      # One commit, replaced each time, so old firmware doesn't pile up in
+      # the branch's history
+      - name: Push to gh-pages
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Vail Audio Adapter updater from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
