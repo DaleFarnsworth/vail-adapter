@@ -196,6 +196,10 @@
   // start reports where it was stuck, or where a CPU fault happened, on
   // the serial port (hang_trace.h)
   #define HAS_HANG_TRACE
+
+  // Firmware updates over the USB serial port, as well as through the
+  // bootloader's drive (serial_update.h)
+  #define HAS_SERIAL_UPDATE
   // BUTTON_PIN intentionally not defined — no menu
   #define NO_CAPACITIVE_TOUCH
   // No plain LED: the status light is the WS2812 RGB LED on GP16, lit dim

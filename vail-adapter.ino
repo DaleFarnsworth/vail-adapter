@@ -4,6 +4,7 @@
 #include "status_led.h"
 #include "dac_sidetone.h"
 #include "hang_trace.h"
+#include "serial_update.h"
 #ifndef NO_CAPACITIVE_TOUCH
 #include <Adafruit_FreeTouch.h>
 #endif
@@ -318,6 +319,10 @@ void loop() {
 #ifdef HAS_DAC_SIDETONE
   hangStage(STAGE_DAC_TASK);
   dacSidetoneTask(currentTime);
+#endif
+#ifdef HAS_SERIAL_UPDATE
+  hangStage(STAGE_SERIAL_UPDATE);
+  serialUpdateTask();
 #endif
 
 #ifdef BUTTON_PIN
