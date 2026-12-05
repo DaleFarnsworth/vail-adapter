@@ -3,6 +3,7 @@
 #include "usb_compat.h"
 #include "status_led.h"
 #include "dac_sidetone.h"
+#include "hang_trace.h"
 #ifndef NO_CAPACITIVE_TOUCH
 #include <Adafruit_FreeTouch.h>
 #endif
@@ -217,6 +218,9 @@ void setup() {
     trs = true;
     Serial.println("TRS plug potentially detected (DAH pin grounded).");
   }
+
+  // Report a hang or crash in the last run, then start the watchdog
+  hangTraceBegin();
 }
 
 void flushBounceState() {
@@ -303,12 +307,16 @@ void setLED() {
 }
 
 void loop() {
+  hangTraceFeed();
+  hangStage(STAGE_LOOP_START);
   unsigned long currentTime = millis();
   midiEventPacket_t event = MidiUSB.read();
 
   setLED();
+  hangStage(STAGE_ADAPTER_TICK);
   adapter.Tick(currentTime);
 #ifdef HAS_DAC_SIDETONE
+  hangStage(STAGE_DAC_TASK);
   dacSidetoneTask(currentTime);
 #endif
 
@@ -395,9 +403,11 @@ void loop() {
   updateMenuHandler(currentTime, buttonDebouncer);
 #endif
 
+  hangStage(STAGE_MIDI);
   if (event.header) {
     adapter.HandleMIDI(event);
   }
+  hangStage(STAGE_KEYS);
 
 #ifndef TRRS_TRINKEY
   // Trinkey doesn't process separate straight key input
@@ -546,4 +556,5 @@ void loop() {
     lastDecoderKeyState = false;
     lastDecoderEventTime = 0;
   }
+  hangStage(STAGE_BETWEEN_LOOPS);
 }

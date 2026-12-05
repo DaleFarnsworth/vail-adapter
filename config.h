@@ -191,6 +191,11 @@
   // computer's audio is, so the two keep the same balance. The computer's
   // mute doesn't silence the sidetone.
   #define SIDETONE_FOLLOWS_HOST_VOLUME 1
+
+  // A watchdog restarts the adapter if loop() stops for 8 s, and the next
+  // start reports where it was stuck, or where a CPU fault happened, on
+  // the serial port (hang_trace.h)
+  #define HAS_HANG_TRACE
   // BUTTON_PIN intentionally not defined — no menu
   #define NO_CAPACITIVE_TOUCH
   // No plain LED: the status light is the WS2812 RGB LED on GP16, lit dim
