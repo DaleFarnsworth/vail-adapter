@@ -1,0 +1,24 @@
+{
+  "repo": "DaleFarnsworth/vail-adapter",
+  "releases": [
+    {
+      "tag": "v5.2.0-audio-beta.3",
+      "name": "v5.2.0-audio-beta.3",
+      "prerelease": true,
+      "published": "2026-12-10T14:12:00Z",
+      "url": "https://github.com/DaleFarnsworth/vail-adapter/releases/tag/v5.2.0-audio-beta.3",
+      "files": {
+        "rp2350zero": {
+          "path": "firmware/v5.2.0-audio-beta.3/z35_52.uf2",
+          "size": 292352,
+          "sha256": "042a0ced49e51d39e1980564b11329e0cb7c5deafec79c1419df693839c9b996"
+        },
+        "rp2040zero": {
+          "path": "firmware/v5.2.0-audio-beta.3/z40_52.uf2",
+          "size": 286720,
+          "sha256": "9c6d876ef7080f68a229f428a9736ca17984b35ed5d6b956eec48be8583bfc23"
+        }
+      }
+    }
+  ]
+}

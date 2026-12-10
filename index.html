@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vail Audio Adapter Updater</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <style>
+        :root {
+            --bg: #12100c;
+            --panel: #1a1712;
+            --panel-2: #211d16;
+            --border: #2e2921;
+            --border-strong: #463c2b;
+            --text: #ece3d2;
+            --text-dim: #c9bda5;
+            --muted: #93876f;
+            --amber: #f0a63c;
+            --amber-bright: #ffc257;
+            --green: #8fca6f;
+            --red: #ee6c5a;
+            --mono: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+            --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: var(--body);
+            line-height: 1.55;
+            background: var(--bg);
+            color: var(--text);
+        }
+        main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+        h1 { font-family: var(--mono); color: var(--amber-bright); margin: 0 0 4px; font-size: 1.9rem; }
+        h2 { font-family: var(--mono); color: var(--amber); font-size: 1.2rem; margin: 0 0 12px; }
+        .sub { color: var(--text-dim); margin: 0 0 24px; }
+        section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        a { color: var(--amber-bright); }
+        label { color: var(--text-dim); margin-right: 8px; }
+        select, button {
+            font: inherit;
+            border-radius: 4px;
+            padding: 8px 12px;
+        }
+        select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border-strong); }
+        button {
+            background: var(--amber);
+            color: #1a1206;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover:not(:disabled) { background: var(--amber-bright); }
+        button:disabled { opacity: 0.5; cursor: default; }
+        .notes { color: var(--text-dim); font-size: 0.92rem; margin-top: 10px; white-space: pre-wrap; }
+        .warn { color: var(--red); }
+        .ok { color: var(--green); }
+        .muted { color: var(--muted); font-size: 0.9rem; }
+        progress { width: 100%; height: 14px; margin-top: 14px; accent-color: var(--amber); }
+        #log {
+            margin-top: 14px;
+            background: #0c0a07;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 10px;
+            font-family: var(--mono);
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            max-height: 240px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        #log:empty { display: none; }
+        ol { padding-left: 22px; }
+        li { margin-bottom: 6px; }
+        .downloads a { display: inline-block; margin-right: 18px; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Vail Audio Adapter Updater</h1>
+    <p class="sub">
+        Firmware for the Vail Audio Adapter: the RP2040-Zero and RP2350-Zero
+        boards with the TLV320DAC3100 sidetone. This page only updates those
+        two boards. For every other Vail adapter, use
+        <a href="https://update.vailadapter.com/">update.vailadapter.com</a>.
+    </p>
+
+    <section>
+        <h2>Firmware version</h2>
+        <label for="version">Version</label>
+        <select id="version" disabled><option>Loading…</option></select>
+        <div class="notes" id="notes"></div>
+    </section>
+
+    <section>
+        <h2>Update over USB</h2>
+        <p>
+            Plug in the adapter and click the button. Pick the adapter in the
+            list the browser shows; the page works out which board it is.
+            The update takes about ten seconds, and the adapter restarts on
+            its own when it's done.
+        </p>
+        <p id="noSerial" class="warn" hidden>
+            This browser can't reach USB serial ports. Use Chrome, Edge or
+            Opera on a computer, or copy the file onto the adapter as shown
+            below.
+        </p>
+        <button id="update" disabled>Connect and update</button>
+        <progress id="progress" max="1" value="0" hidden></progress>
+        <div id="log"></div>
+    </section>
+
+    <section>
+        <h2>Or copy the file onto the adapter</h2>
+        <p>
+            This way works in any browser, and for an adapter whose firmware
+            is too old to update over USB.
+        </p>
+        <ol>
+            <li>Download the file for your board:
+                <div class="downloads" id="downloads"></div>
+            </li>
+            <li>Unplug the adapter. Hold down the BOOT button on the Zero
+                board while you plug it back in, then let go. A drive named
+                <b>RPI-RP2</b> (RP2040-Zero) or <b>RP2350</b> (RP2350-Zero)
+                appears.</li>
+            <li>Copy the file onto that drive. The drive goes away and the
+                adapter restarts with the new firmware.</li>
+        </ol>
+        <p class="muted">
+            The board name is printed on the Zero board. If you're not sure,
+            the USB update above finds out for you.
+        </p>
+    </section>
+
+    <p class="muted" id="source"></p>
+</main>
+<script src="pico-flasher.js"></script>
+<script src="audio-updater.js"></script>
+</body>
+</html>
