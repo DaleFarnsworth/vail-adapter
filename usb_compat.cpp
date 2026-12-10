@@ -35,7 +35,7 @@ void usbCompatBegin() {
   // online updater recognises. Without this the TinyUSB library uses
   // Adafruit's vendor ID, which the updater would take for a QT Py.
   TinyUSBDevice.setID(USBD_VID, USBD_PID);
-  TinyUSBDevice.setManufacturerDescriptor("Vail");
+  TinyUSBDevice.setManufacturerDescriptor("W7DA");
   TinyUSBDevice.setProductDescriptor("Vail Audio Adapter");
 
   usbMidi.begin();
