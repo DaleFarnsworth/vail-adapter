@@ -17,11 +17,6 @@
 class VailAdapter: public Transmitter {
 private:
     unsigned int txNote = DEFAULT_TONE_NOTE;
-#ifdef HAS_DAC_SIDETONE
-    // Sidetone pitch set by CC65, in Hz, or 0 to use txNote. The most
-    // recent of CC2 and CC65 wins.
-    uint16_t txFreqHz = 0;
-#endif
     unsigned int ditDuration = DEFAULT_ADAPTER_DIT_DURATION_MS;
     bool keyboardMode = true;
     Keyer *keyer = NULL;
@@ -116,28 +111,9 @@ public:
     uint16_t getDitDuration() const;
     uint8_t getTxNote() const;
 
-    // The sidetone's pitch in Hz: the CC65 frequency if one is set, else
-    // the CC2 note's
+    // The sidetone's pitch in Hz, from the CC2 note
     unsigned int getTxFrequency() const {
-#ifdef HAS_DAC_SIDETONE
-        if (this->txFreqHz) return this->txFreqHz;
-#endif
         return GET_EQUAL_TEMPERAMENT_NOTE(this->txNote);
-    }
-#ifdef HAS_DAC_SIDETONE
-    uint16_t getTxFreqHz() const { return this->txFreqHz; }
-    void setTxFreqHz(uint16_t hz) { this->txFreqHz = hz; }
-#endif
-
-    // Starts the sidetone at the keying pitch in this buzzer slot
-    void sidetoneOn(int slot) {
-#ifdef HAS_DAC_SIDETONE
-        if (this->txFreqHz) {
-            this->buzzer->Tone(slot, this->txFreqHz);
-            return;
-        }
-#endif
-        this->buzzer->Note(slot, this->txNote);
     }
 
     // CW memory recording support

@@ -15,7 +15,7 @@ extern void saveSettingsToEEPROM(uint8_t keyerType, uint16_t ditDuration, uint8_
 extern void savePaddleSwapModeToEEPROM(uint8_t paddleSwapMode);
 #ifdef HAS_DAC_SIDETONE
 #include "dac_sidetone.h"
-extern void saveDacSettingsToEEPROM(uint8_t sidetoneVolume, uint16_t txFreqHz);
+extern void saveDacSettingsToEEPROM(uint8_t sidetoneVolume);
 extern void dacSettingsFlush();
 #endif
 
@@ -265,12 +265,12 @@ void VailAdapter::Tx(int relay, bool closed) {
             uint8_t paddle = (relay == 0) ? PADDLE_DIT_FLAG : PADDLE_DAH_FLAG;
             recordKeyEvent(*recordingState, true, paddle);  // Key down
             // During recording: always play sidetone for feedback, even in radio mode
-            this->sidetoneOn(0);
+            this->buzzer->Note(0, this->txNote);
             return;  // Skip ALL output (radio, MIDI, keyboard) during recording
         }
 
         if (this->buzzerEnabled && !this->radioModeActive) {
-            this->sidetoneOn(0);
+            this->buzzer->Note(0, this->txNote);
         }
 
 #ifdef HAS_RADIO_OUTPUT
@@ -376,12 +376,12 @@ if (recordingState != nullptr && recordingState->isRecording) {
     recordKeyEvent(*recordingState, true, PADDLE_DIT_FLAG);  // Key down
     // During recording: always play sidetone for feedback, even in radio mode
     // Don't send MIDI/keyboard/radio output
-    this->sidetoneOn(0);
+    this->buzzer->Note(0, this->txNote);
     return;  // Skip normal output during recording
 }
 
 if (this->buzzerEnabled && !this->radioModeActive) {
-    this->sidetoneOn(0);
+    this->buzzer->Note(0, this->txNote);
 }
 
 // Handle output based on current mode
@@ -466,12 +466,12 @@ if (recordingState != nullptr && recordingState->isRecording) {
     recordKeyEvent(*recordingState, true, paddle);  // Key down
     // During recording: always play sidetone for feedback, even in radio mode
     // Don't send MIDI/keyboard/radio output
-    this->sidetoneOn(0);
+    this->buzzer->Note(0, this->txNote);
     return;  // Skip ALL output (radio, MIDI, keyboard) during recording
 }
 
 if (this->buzzerEnabled && !this->radioModeActive) {
-    this->sidetoneOn(0);
+    this->buzzer->Note(0, this->txNote);
 }
 
 #ifdef HAS_RADIO_OUTPUT
@@ -918,12 +918,6 @@ break;
 case 2:
 this->txNote = event.byte3;
 Serial.print(F("TX Note set to: ")); Serial.println(this->txNote);
-#ifdef HAS_DAC_SIDETONE
-if (this->txFreqHz) {
-    this->txFreqHz = 0;  // the most recent of CC2 and CC65 wins
-    saveDacSettingsToEEPROM(dacSidetoneGetVolume(), this->txFreqHz);
-}
-#endif
 
 saveSettingsToEEPROM(getCurrentKeyerType(), this->ditDuration, this->txNote);
 break;
@@ -990,18 +984,7 @@ case 64:
 // -0.5 dB, 0 is off.
 dacSidetoneSetVolume(event.byte3);
 Serial.print(F("Sidetone volume set to: ")); Serial.println(event.byte3);
-saveDacSettingsToEEPROM(event.byte3, this->txFreqHz);
-break;
-case 65:
-// CC65 (0x41) - Sidetone pitch in 10 Hz steps (DAC builds). 0 goes back to the
-// CC2 note.
-this->txFreqHz = event.byte3 * 10;
-if (this->txFreqHz) {
-    Serial.print(F("TX frequency set to: ")); Serial.print(this->txFreqHz); Serial.println(F(" Hz"));
-} else {
-    Serial.print(F("TX frequency cleared, using note ")); Serial.println(this->txNote);
-}
-saveDacSettingsToEEPROM(dacSidetoneGetVolume(), this->txFreqHz);
+saveDacSettingsToEEPROM(event.byte3);
 break;
 #endif
 }

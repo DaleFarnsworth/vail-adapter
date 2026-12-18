@@ -2,11 +2,11 @@
 #include "config.h"
 #include <Arduino.h>
 
-// DAC builds also keep the sidetone volume (CC64) and pitch (CC65), after
-// the CW memories: a marker byte, the volume, and the pitch in Hz
+// DAC builds also keep the sidetone volume (CC64), after the CW memories:
+// a marker byte and the volume
 #ifdef HAS_DAC_SIDETONE
   #define EEPROM_DAC_SETTINGS_ADDR  (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES)
-  #define EEPROM_DAC_SETTINGS_SIZE  4
+  #define EEPROM_DAC_SETTINGS_SIZE  2
   #define EEPROM_DAC_VALID_VALUE    0x44
 #else
   #define EEPROM_DAC_SETTINGS_SIZE  0
@@ -119,10 +119,9 @@ static unsigned long dacSettingsChangedAt;
 
 // Changes the settings in the EEPROM buffer only. Any other save writes
 // them to flash too, which does no harm.
-void saveDacSettingsToEEPROM(uint8_t sidetoneVolume, uint16_t txFreqHz) {
+void saveDacSettingsToEEPROM(uint8_t sidetoneVolume) {
   EEPROM.write(EEPROM_DAC_SETTINGS_ADDR, EEPROM_DAC_VALID_VALUE);
   EEPROM.write(EEPROM_DAC_SETTINGS_ADDR + 1, sidetoneVolume);
-  EEPROM.put(EEPROM_DAC_SETTINGS_ADDR + 2, txFreqHz);
   dacSettingsPending = true;
   dacSettingsChangedAt = millis();
 }
@@ -131,11 +130,8 @@ void dacSettingsFlush() {
   if (!dacSettingsPending) return;
   dacSettingsPending = false;
   eeprom_commit();
-  uint16_t freq;
-  EEPROM.get(EEPROM_DAC_SETTINGS_ADDR + 2, freq);
   Serial.print(F("Saved to EEPROM - Sidetone volume: "));
-  Serial.print(EEPROM.read(EEPROM_DAC_SETTINGS_ADDR + 1));
-  Serial.print(F(", TX frequency: ")); Serial.println(freq);
+  Serial.println(EEPROM.read(EEPROM_DAC_SETTINGS_ADDR + 1));
 }
 
 void dacSettingsTask(unsigned long now) {
@@ -147,14 +143,9 @@ void dacSettingsTask(unsigned long now) {
 void loadDacSettingsFromEEPROM(VailAdapter& adapter) {
   if (EEPROM.read(EEPROM_DAC_SETTINGS_ADDR) != EEPROM_DAC_VALID_VALUE) return;
   uint8_t volume = EEPROM.read(EEPROM_DAC_SETTINGS_ADDR + 1);
-  uint16_t freq;
-  EEPROM.get(EEPROM_DAC_SETTINGS_ADDR + 2, freq);
   if (volume > 127) volume = DEFAULT_SIDETONE_VOLUME;
-  if (freq > 1270) freq = 0;
   dacSidetoneSetVolume(volume);
-  adapter.setTxFreqHz(freq);
-  Serial.print(F("Loaded from EEPROM - Sidetone volume: ")); Serial.print(volume);
-  Serial.print(F(", TX frequency: ")); Serial.println(freq);
+  Serial.print(F("Loaded from EEPROM - Sidetone volume: ")); Serial.println(volume);
 }
 #endif
 
