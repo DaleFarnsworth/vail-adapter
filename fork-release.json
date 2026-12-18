@@ -1,0 +1,83 @@
+{
+  "tag_name": "v5.2.0-audio-beta.4",
+  "name": "v5.2.0-audio-beta.4",
+  "prerelease": true,
+  "draft": false,
+  "body": "Vail Audio Adapter: the sidetone volume command moves from CC64 to CC7, and CC65, the sidetone pitch command, is removed; the pitch follows the CC2 note. Update it at https://dalefarnsworth.github.io/vail-adapter/\n",
+  "published_at": "2026-12-18T19:08:24Z",
+  "html_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/tag/v5.2.0-audio-beta.4",
+  "assets": [
+    {
+      "name": "mic_52.hex",
+      "size": 71343,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/mic_52.hex",
+      "local_url": "firmware/v5.2.0-audio-beta.4/mic_52.hex"
+    },
+    {
+      "name": "qad_52.uf2",
+      "size": 84992,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/qad_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/qad_52.uf2"
+    },
+    {
+      "name": "qb1_52.uf2",
+      "size": 79872,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/qb1_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/qb1_52.uf2"
+    },
+    {
+      "name": "qb2_52.uf2",
+      "size": 79872,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/qb2_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/qb2_52.uf2"
+    },
+    {
+      "name": "qnp_52.uf2",
+      "size": 79872,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/qnp_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/qnp_52.uf2"
+    },
+    {
+      "name": "vl_52.uf2",
+      "size": 54272,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/vl_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/vl_52.uf2"
+    },
+    {
+      "name": "xad_52.uf2",
+      "size": 133632,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/xad_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/xad_52.uf2"
+    },
+    {
+      "name": "xb1_52.uf2",
+      "size": 129024,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/xb1_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/xb1_52.uf2"
+    },
+    {
+      "name": "xb2_52.uf2",
+      "size": 129024,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/xb2_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/xb2_52.uf2"
+    },
+    {
+      "name": "xnp_52.uf2",
+      "size": 129024,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/xnp_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/xnp_52.uf2"
+    },
+    {
+      "name": "z35_52.uf2",
+      "size": 291840,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/z35_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/z35_52.uf2"
+    },
+    {
+      "name": "z40_52.uf2",
+      "size": 286208,
+      "browser_download_url": "https://github.com/DaleFarnsworth/vail-adapter/releases/download/v5.2.0-audio-beta.4/z40_52.uf2",
+      "local_url": "firmware/v5.2.0-audio-beta.4/z40_52.uf2"
+    }
+  ]
+}
