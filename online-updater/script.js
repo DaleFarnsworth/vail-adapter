@@ -50,6 +50,12 @@ async function fetchFirmwareWithRetry(url, onRetry) {
     return resp;
 }
 
+// A fork's copy of this page (built by fork-updater/make_site.py) has a
+// fork-release.json beside it: the fork's newest pre-release, offered as the
+// test release, with its firmware on the site itself. Vail-CW's own site
+// has none, and the page is then just as it always was.
+const FORK_RELEASE_URL = 'fork-release.json';
+
 // Only surface releases at or above this version. Earlier releases used a
 // different firmware layout/board set and shouldn't be offered for flashing.
 const MIN_ADAPTER_VERSION = 5.0;
@@ -121,6 +127,9 @@ const adapterReleases = {
         } catch (err) {
             console.log('Error fetching adapter releases:', err.message);
         }
+        // A fork's pre-release is the test release, whatever Vail-CW has
+        const fork = await this.fetchForkRelease();
+        if (fork) this.testRelease = fork;
         this.loaded = true;
         this.populate();
     },
@@ -137,6 +146,17 @@ const adapterReleases = {
     // The stable releases offered for the chosen model
     stableForModel() {
         return this.stable.filter(r => this.supportsModel(r));
+    },
+
+    async fetchForkRelease() {
+        try {
+            const resp = await fetch(FORK_RELEASE_URL, { cache: 'no-cache' });
+            if (!resp.ok) return null;
+            const release = await resp.json();
+            return this.eligible(release) ? release : null;
+        } catch (err) {
+            return null;
+        }
     },
 
     populate() {
@@ -297,12 +317,15 @@ function getFirmwareFile() {
     if (!asset) {
         return { unavailable: true, version: adapterReleases.selected.tag_name, board: `${base}.${ext}` };
     }
-    const url = ext === 'hex'
+    // A fork's test release has its files on the site (local_url), which
+    // the page can read without the proxy
+    const local = asset.local_url || null;
+    const url = local || (ext === 'hex'
         ? `${ADAPTER_FIRMWARE_PROXY}/vail-adapter/${adapterReleases.selected.tag_name}/${asset.name}`
-        : asset.browser_download_url;
+        : asset.browser_download_url);
     // size is the exact byte count GitHub reports for the asset, used to catch
     // truncated downloads before anything touches the flash.
-    return { url, filename: asset.name, ext, size: asset.size || 0 };
+    return { url, filename: asset.name, ext, size: asset.size || 0, local: !!local };
 }
 
 // Friendly names
@@ -923,7 +946,9 @@ const flashEngine = {
 
     async fetchFirmware(firmware) {
         const tag = adapterReleases.selected && adapterReleases.selected.tag_name;
-        const proxyUrl = `${ADAPTER_FIRMWARE_PROXY}/vail-adapter/${tag}/${firmware.filename}`;
+        const proxyUrl = firmware.local
+            ? firmware.url
+            : `${ADAPTER_FIRMWARE_PROXY}/vail-adapter/${tag}/${firmware.filename}`;
         // The proxy's trip to GitHub fails now and then (about one request in
         // five when GitHub is throttling Cloudflare), and the failures come in
         // bursts. Three quick tries over three seconds was not enough to get
@@ -1378,7 +1403,8 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             return;
         }
-        if (!firmwareFile.url.startsWith(ADAPTER_FIRMWARE_PROXY)) return;   // plain download
+        // plain download, unless it's on the proxy or on this site
+        if (!firmwareFile.local && !firmwareFile.url.startsWith(ADAPTER_FIRMWARE_PROXY)) return;
         event.preventDefault();
 
         const text = document.getElementById('downloadText');

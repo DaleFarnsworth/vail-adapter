@@ -1,29 +1,27 @@
-name: Deploy the Vail Audio Adapter updater
+name: Deploy the Vail updater to this fork's Pages
 
-# Publishes audio-updater/ with the RP2040-Zero and RP2350-Zero firmware of
-# every release of this repository to the gh-pages branch, for GitHub
-# Pages to serve. Only for forks: the Vail-CW repository has the full
-# updater at update.vailadapter.com. See audio-updater/README.md.
+# Publishes online-updater/, the standard Vail updater, to the gh-pages
+# branch for GitHub Pages to serve, with this fork's newest pre-release as
+# its test release. Only for forks: the Vail-CW repository publishes the
+# updater at update.vailadapter.com with pages.yml. See
+# fork-updater/README.md.
 #
-# build_uf2.yml calls this once a release's firmware is attached. It also
-# runs when the page changes, and by hand.
+# Runs when the page changes, and by hand after a release.
 
 on:
-  workflow_call:
   workflow_dispatch:
   push:
     branches: [updater]
     paths:
-      - 'audio-updater/**'
-      - 'online-updater/pico-flasher.js'
-      - 'online-updater/favicon.svg'
-      - '.github/workflows/audio-updater.yml'
+      - 'online-updater/**'
+      - 'fork-updater/**'
+      - '.github/workflows/fork-updater.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: audio-updater
+  group: fork-updater
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +35,7 @@ jobs:
       - name: Build the site
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 audio-updater/make_site.py --repo "$GITHUB_REPOSITORY" --out site
+        run: python3 fork-updater/make_site.py --repo "$GITHUB_REPOSITORY" --out site
 
       # One commit, replaced each time, so old firmware doesn't pile up in
       # the branch's history
@@ -48,5 +46,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Vail Audio Adapter updater from ${GITHUB_SHA::7}"
+          git commit -q -m "Vail updater from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
