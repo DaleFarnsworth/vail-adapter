@@ -12,7 +12,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: [audio]
+    branches: [master]
     paths:
       - 'audio-updater/**'
       - 'online-updater/pico-flasher.js'
