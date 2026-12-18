@@ -63,6 +63,8 @@ const adapterReleases = {
     testRelease: null,
     selected: null,
     fetched: false,
+    loaded: false,      // the releases are in
+    autoTest: false,    // the test build was ticked for want of a stable one
 
     hasFirmware(release) {
         return release.assets && release.assets.some(a => /\.(uf2|hex)$/i.test(a.name));
@@ -105,30 +107,46 @@ const adapterReleases = {
         this.fetched = true;
         try {
             const resp = await fetch('https://api.github.com/repos/Vail-CW/vail-adapter/releases?per_page=50');
-            if (!resp.ok) { this.populate(); return; }
-            const all = await resp.json();
-            this.stable = all.filter(r => !r.prerelease && this.eligible(r));
-            const pre = all.filter(r => r.prerelease && this.eligible(r));
-            this.testRelease = pre.length ? pre[0] : null;
-            // Once a test build has shipped as stable there's nothing left to test
-            if (this.testRelease && this.stable.length &&
-                this.compareVersions(this.testRelease.tag_name, this.stable[0].tag_name) <= 0) {
-                this.testRelease = null;
+            if (resp.ok) {
+                const all = await resp.json();
+                this.stable = all.filter(r => !r.prerelease && this.eligible(r));
+                const pre = all.filter(r => r.prerelease && this.eligible(r));
+                this.testRelease = pre.length ? pre[0] : null;
+                // Once a test build has shipped as stable there's nothing left to test
+                if (this.testRelease && this.stable.length &&
+                    this.compareVersions(this.testRelease.tag_name, this.stable[0].tag_name) <= 0) {
+                    this.testRelease = null;
+                }
             }
-            this.populate();
-            this.select(this.stable[0] || null);
         } catch (err) {
             console.log('Error fetching adapter releases:', err.message);
-            this.populate();
         }
+        this.loaded = true;
+        this.populate();
+    },
+
+    // Whether a release has firmware for the chosen model. Only the Vail
+    // Audio Adapter's Zero boards are missing from some: releases before
+    // them have none.
+    supportsModel(release) {
+        if (!release) return false;
+        if (wizardState.model !== 'audio') return true;
+        return release.assets.some(a => /^z(40|35)(_.+)?\.uf2$/i.test(a.name));
+    },
+
+    // The stable releases offered for the chosen model
+    stableForModel() {
+        return this.stable.filter(r => this.supportsModel(r));
     },
 
     populate() {
         const select = document.getElementById('adapterVersionSelect');
         if (!select) return;
         select.innerHTML = '';
+        const stable = this.stableForModel();
+        const test = this.supportsModel(this.testRelease) ? this.testRelease : null;
 
-        this.stable.forEach((release, index) => {
+        stable.forEach((release, index) => {
             const option = document.createElement('option');
             option.value = release.tag_name;
             const date = new Date(release.published_at).toLocaleDateString('en-US', {
@@ -139,7 +157,7 @@ const adapterReleases = {
             select.appendChild(option);
         });
 
-        if (this.stable.length === 0 && !this.testRelease) {
+        if (stable.length === 0 && !test) {
             const none = document.createElement('option');
             none.value = '';
             none.textContent = 'No releases available';
@@ -151,15 +169,31 @@ const adapterReleases = {
         select.onchange = () => {
             const tag = select.value;
             if (tag === '__test__') this.select(this.testRelease);
-            else this.select(this.stable.find(r => r.tag_name === tag) || null);
+            else this.select(stable.find(r => r.tag_name === tag) || null);
         };
 
         const checkbox = document.getElementById('adapterShowTestRelease');
         if (checkbox) {
             const container = checkbox.closest('.test-release-toggle');
-            if (!this.testRelease && container) container.style.display = 'none';
+            if (!test && container) container.style.display = 'none';
             else if (container) container.style.display = '';
-            checkbox.onchange = () => this.toggleTestRelease(checkbox.checked);
+            checkbox.onchange = () => {
+                this.autoTest = false;
+                this.toggleTestRelease(checkbox.checked);
+            };
+            // With no stable release for this model, its test build is the
+            // only choice. Ticked so, it's unticked again for a model that
+            // has one; ticked by hand, it stays.
+            if (test && stable.length === 0) {
+                if (!checkbox.checked) this.autoTest = true;
+                checkbox.checked = true;
+            } else if (!test || this.autoTest) {
+                checkbox.checked = false;
+                this.autoTest = false;
+            }
+            this.toggleTestRelease(checkbox.checked);
+        } else {
+            this.select(stable[0] || null);
         }
     },
 
@@ -185,9 +219,10 @@ const adapterReleases = {
             this.select(this.testRelease);
             if (warning) warning.style.display = 'block';
         } else {
-            if (this.stable.length > 0) {
-                select.value = this.stable[0].tag_name;
-                this.select(this.stable[0]);
+            const stable = this.stableForModel();
+            if (stable.length > 0) {
+                select.value = stable[0].tag_name;
+                this.select(stable[0]);
             } else {
                 this.select(null);
             }
@@ -1273,6 +1308,7 @@ function selectModel(model) {
     wizardState.model = model;
     if (model === 'vail_lite') wizardState.board = 'trinkey';
     saveSetup();
+    if (adapterReleases.loaded) adapterReleases.populate();
     goToStep('update');
 }
 
