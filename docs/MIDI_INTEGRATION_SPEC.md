@@ -118,18 +118,18 @@ The Vail Adapter responds to the following MIDI message types:
 - **USB re-enumeration**: A reset drops and re-enumerates USB by nature, so the host application **will lose the MIDI port and must reconnect** after sending this. Unlike CC4's Radio Mode exit, this is a true reboot, not a seamless transition.
 - **Example**: `B0 06 7F` → reboot the adapter
 
-#### CC64 - Sidetone Volume
+#### CC7 - Sidetone Volume
 **Purpose**: Set how loud the sidetone is on boards that play it through a TLV320DAC3100 DAC (the RP2040-Zero and RP2350-Zero builds).
 
-- **Message**: `B0 40 xx`
+- **Message**: `B0 07 xx`
 - **Values**: `7F` (127) is full scale (0 dBFS); each step below is 0.5 dB quieter; `00` turns the sidetone off. The default is `67` (103, -12 dBFS).
 - **Availability**: DAC builds only; ignored elsewhere.
 - **Persistence**: Saved and restored on power-up.
 - **While keyed**: A change while the sidetone sounds glides to the new level.
 - **Computer volume**: The DAC builds are also a USB sound card, and the sidetone is scaled by the computer's volume for it, as the computer's audio is, so the two keep their balance. The computer's mute doesn't silence the sidetone.
 - **Examples**:
-  - `B0 40 67` → -12 dBFS
-  - `B0 40 00` → sidetone off
+  - `B0 07 67` → -12 dBFS
+  - `B0 07 00` → sidetone off
 
 ### Program Change Messages (0xCn)
 
@@ -218,7 +218,7 @@ C0 00
 ### Implementation Notes
 
 1. **Mode switching**: Keyboard-vs-MIDI output is set exclusively by CC0 (`00-3F` = MIDI, `40-7F` = Keyboard). Radio Mode is set by CC4 (`40-7F` = on, `00-3F` = off) on Advanced-PCB firmware, and works even while Radio Mode is active. The adapter does **not** auto-switch on other messages.
-2. **Settings persistence**: Keyer type, dit duration, sidetone note, paddle swap, and on DAC builds the sidetone volume (CC64) are saved to EEPROM and restored on power-up. (CC0 output mode, CC4 Radio Mode, and CC5 buzzer state are **not** persisted — the adapter always boots in Keyboard mode, out of Radio Mode, with the buzzer enabled.)
+2. **Settings persistence**: Keyer type, dit duration, sidetone note, paddle swap, and on DAC builds the sidetone volume (CC7) are saved to EEPROM and restored on power-up. (CC0 output mode, CC4 Radio Mode, and CC5 buzzer state are **not** persisted — the adapter always boots in Keyboard mode, out of Radio Mode, with the buzzer enabled.)
 3. **Real-time response**: All MIDI commands take effect immediately.
 4. **Keyboard-mode output**: In Keyboard mode, dit sends Left Ctrl and dah sends Right Ctrl as USB HID key events.
 5. **Keyboard Sim mode**: Keying the prosign KSKS as its own word puts the adapter in Keyboard Sim mode. It then decodes the operator's Morse and types the letters over USB instead of sending Ctrl keys or notes. BT is a space, BK is Enter, and 8 or more dits is a backspace. It stays on until the adapter is unplugged. This is turned on from the key, not over MIDI.

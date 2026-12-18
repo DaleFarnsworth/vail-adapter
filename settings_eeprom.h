@@ -18,7 +18,7 @@ void loadRadioKeyerModeFromEEPROM(VailAdapter& adapter);
 void loadPaddleSwapModeFromEEPROM(VailAdapter& adapter);
 uint8_t loadToneFromEEPROM();
 #ifdef HAS_DAC_SIDETONE
-// Sidetone volume (CC64), on DAC builds. A save is written to flash once
+// Sidetone volume (CC7), on DAC builds. A save is written to flash once
 // the setting has gone a second without changing, so that sliding a
 // control doesn't cut out the audio with a flash write at every step:
 // call dacSettingsTask() from loop(), and dacSettingsFlush() before

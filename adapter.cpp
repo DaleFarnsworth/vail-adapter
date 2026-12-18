@@ -979,8 +979,8 @@ Serial.println(F("Software reset not supported on this board."));
 }
 break;
 #ifdef HAS_DAC_SIDETONE
-case 64:
-// CC64 (0x40) - Sidetone volume (DAC builds). 127 is 0 dBFS, each step below is
+case 7:
+// CC7 (0x07) - Sidetone volume (DAC builds). 127 is 0 dBFS, each step below is
 // -0.5 dB, 0 is off.
 dacSidetoneSetVolume(event.byte3);
 Serial.print(F("Sidetone volume set to: ")); Serial.println(event.byte3);

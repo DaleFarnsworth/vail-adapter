@@ -169,7 +169,7 @@
   #define DAC_RESET_PIN      7
   #define DAC_I2S_DATA_PIN   9
   #define DAC_I2S_BCLK_PIN   10   // WSEL is always the next pin, GP11
-  // Sidetone volume until CC64 sets one, in CC64 units: 127 is 0 dBFS, each
+  // Sidetone volume until CC7 sets one, in CC7 units: 127 is 0 dBFS, each
   // step below is -0.5 dB
   #define DEFAULT_SIDETONE_VOLUME 103   // -12 dBFS
   #define DAC_HP_ANALOG_ATTEN    12     // headphone attenuation, 0 = 0 dB

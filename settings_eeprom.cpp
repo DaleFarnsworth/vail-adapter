@@ -2,7 +2,7 @@
 #include "config.h"
 #include <Arduino.h>
 
-// DAC builds also keep the sidetone volume (CC64), after the CW memories:
+// DAC builds also keep the sidetone volume (CC7), after the CW memories:
 // a marker byte and the volume
 #ifdef HAS_DAC_SIDETONE
   #define EEPROM_DAC_SETTINGS_ADDR  (EEPROM_MEMORY_3_ADDR + MEMORY_SLOT_SIZE_BYTES)
