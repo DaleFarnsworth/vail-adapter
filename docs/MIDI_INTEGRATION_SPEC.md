@@ -131,6 +131,18 @@ The Vail Adapter responds to the following MIDI message types:
   - `B0 07 67` → -12 dBFS
   - `B0 07 00` → sidetone off
 
+#### CC8 - Sidetone Pitch
+**Purpose**: Set the sidetone pitch in 10 Hz steps, rather than to a note with CC2 (DAC builds).
+
+- **Message**: `B0 08 xx`
+- **Values**: `01-7F` sets the pitch to the value times 10 Hz (10 to 1270 Hz). `00` goes back to the CC2 note.
+- **Precedence**: The most recent of CC2 and CC8 wins: a CC2 clears a CC8 pitch.
+- **Availability**: DAC builds only; ignored elsewhere.
+- **Persistence**: Saved and restored on power-up.
+- **Examples**:
+  - `B0 08 3C` → 600 Hz
+  - `B0 08 00` → back to the CC2 note
+
 ### Program Change Messages (0xCn)
 
 #### Keyer Mode Selection
@@ -218,7 +230,7 @@ C0 00
 ### Implementation Notes
 
 1. **Mode switching**: Keyboard-vs-MIDI output is set exclusively by CC0 (`00-3F` = MIDI, `40-7F` = Keyboard). Radio Mode is set by CC4 (`40-7F` = on, `00-3F` = off) on Advanced-PCB firmware, and works even while Radio Mode is active. The adapter does **not** auto-switch on other messages.
-2. **Settings persistence**: Keyer type, dit duration, sidetone note, paddle swap, and on DAC builds the sidetone volume (CC7) are saved to EEPROM and restored on power-up. (CC0 output mode, CC4 Radio Mode, and CC5 buzzer state are **not** persisted — the adapter always boots in Keyboard mode, out of Radio Mode, with the buzzer enabled.)
+2. **Settings persistence**: Keyer type, dit duration, sidetone note, paddle swap, and on DAC builds the sidetone volume (CC7) and pitch (CC8) are saved to EEPROM and restored on power-up. (CC0 output mode, CC4 Radio Mode, and CC5 buzzer state are **not** persisted — the adapter always boots in Keyboard mode, out of Radio Mode, with the buzzer enabled.)
 3. **Real-time response**: All MIDI commands take effect immediately.
 4. **Keyboard-mode output**: In Keyboard mode, dit sends Left Ctrl and dah sends Right Ctrl as USB HID key events.
 5. **Keyboard Sim mode**: Keying the prosign KSKS as its own word puts the adapter in Keyboard Sim mode. It then decodes the operator's Morse and types the letters over USB instead of sending Ctrl keys or notes. BT is a space, BK is Enter, and 8 or more dits is a backspace. It stays on until the adapter is unplugged. This is turned on from the key, not over MIDI.
