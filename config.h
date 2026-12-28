@@ -136,6 +136,7 @@
   //   GP2    dit (tip)           21
   //   GP1    dah (ring)          22
   //   GP0    straight key        23
+  //   GP14   key jack ring       9 (carrier v6 or later; not used yet)
   //   GND    keys (sleeve)       2
   //
   //   GP4    DAC SDA             19
@@ -155,6 +156,9 @@
   #define DIT_PIN 2
   #define DAH_PIN 1
   #define KEY_PIN 0
+  // Only pulled up, not read. A mono plug shorts it to ground, so never
+  // drive it high.
+  #define KEY_RING_PIN 14
   // No piezo: the buzzer never drives a pin. PIEZO_PIN is -1 ("none") only
   // so shared code compiles.
   #define NO_PIEZO

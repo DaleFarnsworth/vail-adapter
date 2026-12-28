@@ -128,6 +128,9 @@ void setup() {
   // Trinkey doesn't need separate straight key pin - KEY_PIN same as DIT_PIN
   key.attach(KEY_PIN, INPUT_PULLUP);
 #endif
+#ifdef KEY_RING_PIN
+  pinMode(KEY_RING_PIN, INPUT_PULLUP);
+#endif
 
 #ifdef TRRS_TRINKEY
   // Configure TRRS jack ground pins - required for switched TRRS jack
